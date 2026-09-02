@@ -10,7 +10,14 @@ const PORT = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json());
-app.use(express.static('public'));
+
+// Sajikan folder public secara absolut untuk Vercel & lokal
+app.use(express.static(path.join(__dirname, 'public')));
+
+// Mengarahkan halaman utama langsung ke index.html
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
 
 // Gunakan folder /tmp jika di Vercel agar tidak crash read-only error
 const DATA_DIR = process.env.VERCEL ? path.join('/tmp', 'data') : path.join(__dirname, 'data');
