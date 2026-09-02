@@ -1,0 +1,18 @@
+{
+  "name": "expense-tracker",
+  "version": "2.0.0",
+  "description": "Aplikasi Pencatat Keuangan Otomatis dengan Telegram Bot & Google Sheets Sync",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "public": "node tunnel.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "uuid": "^9.0.0",
+    "node-telegram-bot-api": "^0.66.0",
+    "localtunnel": "^2.0.2"
+  }
+}

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FinanceTracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/css/custom.css">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            primary: { 50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd', 400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8', 800: '#1e40af', 900: '#1e3a5a' }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 min-h-screen transition-colors">
+
+  <!-- Navigation Bar -->
+  <nav class="fixed top-0 w-full bg-white/80 dark:bg-gray-800/80 backdrop-blur-lg border-b border-gray-200 dark:border-gray-700 z-40">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-2">
+        <span class="text-2xl">💰</span>
+        <span class="font-bold text-xl tracking-tight">FinanceTracker</span>
+      </div>
+      <div class="flex items-center space-x-4">
+        <button id="theme-toggle" class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+          ☀️
+        </button>
+        <button id="btn-settings" class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
+          ⚙️
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 pt-24 pb-12 space-y-8">
+
+    <!-- Summary Cards -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 hover:shadow-xl transition-shadow flex items-center space-x-4 border border-gray-100 dark:border-gray-700">
+        <div class="text-4xl bg-blue-100 dark:bg-blue-900/30 p-3 rounded-full">💳</div>
+        <div>
+          <p class="text-sm text-gray-500 dark:text-gray-400 font-medium">Total Saldo</p>
+          <h2 id="balance-value" class="text-2xl font-bold">Rp 0</h2>
+        </div>
+      </div>
+      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 hover:shadow-xl transition-shadow flex items-center space-x-4 border border-green-100 dark:border-green-900/30">
+        <div class="text-4xl bg-green-100 dark:bg-green-900/30 p-3 rounded-full text-green-500">📈</div>
+        <div>
+          <p class="text-sm text-gray-500 dark:text-gray-400 font-medium">Pemasukan Bulan Ini</p>
+          <h2 id="income-value" class="text-2xl font-bold text-green-500">Rp 0</h2>
+        </div>
+      </div>
+      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 hover:shadow-xl transition-shadow flex items-center space-x-4 border border-red-100 dark:border-red-900/30">
+        <div class="text-4xl bg-red-100 dark:bg-red-900/30 p-3 rounded-full text-red-500">📉</div>
+        <div>
+          <p class="text-sm text-gray-500 dark:text-gray-400 font-medium">Pengeluaran Bulan Ini</p>
+          <h2 id="expense-value" class="text-2xl font-bold text-red-500">Rp 0</h2>
+        </div>
+      </div>
+    </section>
+
+    <!-- Budget Alert Bar -->
+    <section id="budget-bar-container" class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 border border-gray-100 dark:border-gray-700 hidden">
+      <div class="flex justify-between items-center mb-2">
+        <span class="font-medium">Status Anggaran</span>
+        <span id="budget-text" class="text-sm text-gray-500 dark:text-gray-400">Anggaran Bulanan: Rp 0 / Rp 0</span>
+      </div>
+      <div class="w-full h-3 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+        <div id="budget-bar" class="h-full bg-green-500 rounded-full w-0"></div>
+      </div>
+    </section>
+
+    <!-- Quick Action Presets -->
+    <section class="space-y-3">
+      <h3 class="text-lg font-bold flex items-center">⚡ Quick Action</h3>
+      <div id="presets-container" class="flex flex-wrap gap-2">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- Transaction Form & Charts -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      
+      <!-- Form -->
+      <div class="lg:col-span-1 bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 border border-gray-100 dark:border-gray-700">
+        <h3 class="text-xl font-bold mb-6">➕ Tambah Transaksi</h3>
+        <form id="transaction-form" class="space-y-4">
+          <input type="hidden" id="input-edit-id">
+          
+          <div>
+            <label class="block text-sm font-medium mb-1">Jenis</label>
+            <select id="input-type" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2.5 focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="expense">Pengeluaran</option>
+              <option value="income">Pemasukan</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-1">Tanggal</label>
+            <input type="datetime-local" id="input-date" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2.5 focus:ring-2 focus:ring-blue-500 outline-none" required>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-1">Kategori</label>
+            <select id="input-category" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2.5 focus:ring-2 focus:ring-blue-500 outline-none">
+              <!-- Populated by JS -->
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-1">Nominal</label>
+            <div class="relative">
+              <span class="absolute left-3 top-2.5 text-gray-500">Rp</span>
+              <input type="text" id="input-amount" placeholder="0" class="w-full pl-10 rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2.5 focus:ring-2 focus:ring-blue-500 outline-none font-bold" required>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-1">Metode Pembayaran</label>
+            <select id="input-payment" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2.5 focus:ring-2 focus:ring-blue-500 outline-none">
+              <option value="Cash">Cash</option>
+              <option value="Transfer Bank">Transfer Bank</option>
+              <option value="E-Wallet">E-Wallet</option>
+              <option value="Kartu Kredit">Kartu Kredit</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium mb-1">Deskripsi</label>
+            <input type="text" id="input-description" placeholder="Contoh: Makan siang di warteg" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2.5 focus:ring-2 focus:ring-blue-500 outline-none" required>
+          </div>
+
+          <div class="pt-4 flex gap-3">
+            <button type="submit" id="btn-submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-lg transition-colors">
+              💾 Simpan Transaksi
+            </button>
+            <button type="button" id="btn-cancel-edit" class="hidden px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-lg transition-colors">
+              ❌ Batal Edit
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Charts -->
+      <div class="lg:col-span-2 space-y-8">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 border border-gray-100 dark:border-gray-700">
+          <h3 class="text-lg font-bold mb-4">📊 Pengeluaran per Kategori</h3>
+          <div class="chart-container">
+            <canvas id="pieChart"></canvas>
+          </div>
+        </div>
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 border border-gray-100 dark:border-gray-700">
+          <h3 class="text-lg font-bold mb-4">📈 Trend Bulanan</h3>
+          <div class="chart-container">
+            <canvas id="barChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Transaction History -->
+    <section class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 border border-gray-100 dark:border-gray-700">
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+        <h3 class="text-xl font-bold">📋 Riwayat Transaksi</h3>
+        
+        <div class="flex flex-wrap gap-3">
+          <input type="date" id="filter-start" class="rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+          <span class="py-2 text-sm">-</span>
+          <input type="date" id="filter-end" class="rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+          
+          <select id="filter-category" class="rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+            <option value="">Semua Kategori</option>
+          </select>
+          
+          <select id="filter-type" class="rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+            <option value="">Semua Jenis</option>
+            <option value="income">Pemasukan</option>
+            <option value="expense">Pengeluaran</option>
+          </select>
+          
+          <button id="btn-filter" class="bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+            🔍 Filter
+          </button>
+          
+          <button id="btn-export-csv" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+            📥 Export CSV
+          </button>
+        </div>
+      </div>
+
+      <div id="transactions-container" class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700 transition-opacity duration-300">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-gray-100 dark:bg-gray-900/50">
+              <th class="px-4 py-3 text-sm font-semibold">Tanggal</th>
+              <th class="px-4 py-3 text-sm font-semibold">Jenis</th>
+              <th class="px-4 py-3 text-sm font-semibold">Kategori</th>
+              <th class="px-4 py-3 text-sm font-semibold">Nominal</th>
+              <th class="px-4 py-3 text-sm font-semibold">Deskripsi</th>
+              <th class="px-4 py-3 text-sm font-semibold">Metode</th>
+              <th class="px-4 py-3 text-sm font-semibold">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="transactions-tbody">
+            <!-- Rows rendered by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+    <div class="relative bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md p-6 border border-gray-200 dark:border-gray-700">
+      <h3 class="text-xl font-bold mb-6">⚙️ Pengaturan</h3>
+      
+      <div class="space-y-6">
+        <div>
+          <label class="block text-sm font-medium mb-1">Google Sheets Webhook (Opsional)</label>
+          <p class="text-xs text-gray-500 mb-2">URL Webhook untuk auto-sync data ke Google Sheets.</p>
+          <input type="url" id="input-webhook-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2.5 focus:ring-2 focus:ring-blue-500 outline-none mb-2">
+          <button id="btn-save-webhook" class="w-full bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 px-4 py-2 rounded-lg text-sm font-medium transition-colors">Simpan Webhook</button>
+        </div>
+
+        <div class="border-t dark:border-gray-700 pt-6">
+          <label class="block text-sm font-medium mb-1">Batas Anggaran Bulanan</label>
+          <div class="relative mb-2">
+            <span class="absolute left-3 top-2.5 text-gray-500">Rp</span>
+            <input type="text" id="input-budget-limit" placeholder="0" class="w-full pl-10 rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2.5 focus:ring-2 focus:ring-blue-500 outline-none">
+          </div>
+          <button id="btn-save-budget" class="w-full bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 px-4 py-2 rounded-lg text-sm font-medium transition-colors">Simpan Anggaran</button>
+        </div>
+
+        <div class="border-t dark:border-gray-700 pt-6">
+          <label class="block text-sm font-medium mb-1">🤖 Telegram Bot Token</label>
+          <p class="text-xs text-gray-500 mb-2">Token dari @BotFather untuk menghubungkan Telegram Bot.</p>
+          <input type="text" id="input-telegram-token" placeholder="123456789:ABCdefGHIjklMNO..." class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2.5 focus:ring-2 focus:ring-blue-500 outline-none mb-2 font-mono text-sm">
+          <button id="btn-save-telegram" class="w-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">💾 Simpan & Aktifkan Bot</button>
+        </div>
+      </div>
+
+      <button id="btn-close-settings" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 dark:hover:text-gray-200">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="text-center py-8 text-sm text-gray-500 dark:text-gray-400">
+    <p>💰 FinanceTracker v1.0 — Kelola keuanganmu dengan cerdas</p>
+  </footer>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
