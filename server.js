@@ -28,7 +28,6 @@ async function connectToDatabase() {
   return cachedConnection;
 }
 
-// Middleware: pastikan database terhubung
 app.use(async (req, res, next) => {
   if (req.path.startsWith('/api')) {
     try {
@@ -45,12 +44,20 @@ app.use(async (req, res, next) => {
 // ─── Skema Database ───
 const TransactionSchema = new mongoose.Schema({
   date: { type: String, required: true },
-  type: { type: String, required: true }, // 'income' atau 'expense'
+  type: { type: String, required: true },
   category: { type: String, required: true },
   amount: { type: Number, required: true },
   description: { type: String, required: true },
   paymentMethod: { type: String, default: 'Cash' },
   createdAt: { type: Date, default: Date.now }
+}, {
+  toJSON: {
+    transform: (doc, ret) => {
+      ret.id = ret._id.toString();
+      delete ret.__v;
+      return ret;
+    }
+  }
 });
 
 const SettingSchema = new mongoose.Schema({
@@ -62,19 +69,19 @@ const SettingSchema = new mongoose.Schema({
 const Transaction = mongoose.models.Transaction || mongoose.model('Transaction', TransactionSchema);
 const Setting = mongoose.models.Setting || mongoose.model('Setting', SettingSchema);
 
-// ─── Kategori & Label Asli ───
+// ─── Helpers Kategori & Format ───
 const KEYWORD_MAP = {
-  'food': ['makan', 'kopi', 'starbucks', 'kenangan', 'janji jiwa', 'nasi', 'ayam', 'bakso', 'mie', 'sate', 'grabfood', 'shopeefood', 'warteg', 'kantin', 'resto', 'cafe', 'minuman', 'snack', 'roti', 'indomie', 'pizza', 'burger', 'sushi', 'mcd', 'kfc', 'gopay food', 'minum'],
-  'transport': ['grab', 'gojek', 'uber', 'bensin', 'parkir', 'tol', 'bus', 'kereta', 'mrt', 'lrt', 'transjakarta', 'ojek', 'taxi', 'bbm', 'pertamina', 'shell', 'solar'],
-  'shopping': ['tokopedia', 'shopee', 'lazada', 'blibli', 'baju', 'sepatu', 'tas', 'belanja', 'mall', 'toko', 'olshop', 'fashion'],
-  'bills': ['listrik', 'pln', 'wifi', 'internet', 'air', 'pdam', 'gas', 'pulsa', 'paket data', 'telkomsel', 'indosat', 'xl', 'sewa', 'kos', 'kontrakan', 'iuran'],
-  'entertainment': ['netflix', 'spotify', 'bioskop', 'game', 'youtube', 'disney', 'nonton', 'konser', 'wisata', 'liburan', 'rekreasi'],
-  'health': ['obat', 'dokter', 'rumah sakit', 'apotek', 'vitamin', 'gym', 'bpjs', 'asuransi kesehatan', 'klinik'],
-  'education': ['buku', 'kursus', 'udemy', 'sekolah', 'kuliah', 'les', 'spp', 'seminar', 'workshop', 'training'],
-  'salary': ['gaji', 'salary', 'payroll', 'upah', 'honor'],
-  'freelance': ['freelance', 'project', 'proyek', 'klien', 'client', 'jasa'],
-  'investment': ['investasi', 'saham', 'reksadana', 'crypto', 'deposito', 'dividen', 'trading', 'obligasi'],
-  'gift': ['hadiah', 'kado', 'gift', 'bonus', 'thr', 'angpao']
+  food: ['makan', 'kopi', 'starbucks', 'kenangan', 'janji jiwa', 'nasi', 'ayam', 'bakso', 'mie', 'sate', 'grabfood', 'shopeefood', 'warteg', 'kantin', 'resto', 'cafe', 'minuman', 'snack', 'roti', 'indomie', 'pizza', 'burger', 'sushi', 'mcd', 'kfc', 'gopay food', 'minum'],
+  transport: ['grab', 'gojek', 'uber', 'bensin', 'parkir', 'tol', 'bus', 'kereta', 'mrt', 'lrt', 'transjakarta', 'ojek', 'taxi', 'bbm', 'pertamina', 'shell', 'solar'],
+  shopping: ['tokopedia', 'shopee', 'lazada', 'blibli', 'baju', 'sepatu', 'tas', 'belanja', 'mall', 'toko', 'olshop', 'fashion'],
+  bills: ['listrik', 'pln', 'wifi', 'internet', 'air', 'pdam', 'gas', 'pulsa', 'paket data', 'telkomsel', 'indosat', 'xl', 'sewa', 'kos', 'kontrakan', 'iuran'],
+  entertainment: ['netflix', 'spotify', 'bioskop', 'game', 'youtube', 'disney', 'nonton', 'konser', 'wisata', 'liburan', 'rekreasi'],
+  health: ['obat', 'dokter', 'rumah sakit', 'apotek', 'vitamin', 'gym', 'bpjs', 'asuransi kesehatan', 'klinik'],
+  education: ['buku', 'kursus', 'udemy', 'sekolah', 'kuliah', 'les', 'spp', 'seminar', 'workshop', 'training'],
+  salary: ['gaji', 'salary', 'payroll', 'upah', 'honor'],
+  freelance: ['freelance', 'project', 'proyek', 'klien', 'client', 'jasa'],
+  investment: ['investasi', 'saham', 'reksadana', 'crypto', 'deposito', 'dividen', 'trading', 'obligasi'],
+  gift: ['hadiah', 'kado', 'gift', 'bonus', 'thr', 'angpao']
 };
 
 const CATEGORY_NAMES = {
@@ -127,6 +134,16 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
+// Endpoint untuk menghapus data dummy lama
+app.get('/api/reset-data', async (req, res) => {
+  try {
+    await Transaction.deleteMany({});
+    res.send('✅ Database berhasil dibersihkan total! Sekarang saldo mulai dari 0.');
+  } catch (err) {
+    res.status(500).send('Gagal reset: ' + err.message);
+  }
+});
+
 // ─── API Routes Web ───
 app.get('/api/transactions', async (req, res) => {
   try {
@@ -142,7 +159,7 @@ app.get('/api/transactions', async (req, res) => {
     if (type) query.type = type;
 
     const transactions = await Transaction.find(query).sort({ date: -1, createdAt: -1 });
-    res.json(transactions);
+    res.json(transactions.map(t => t.toJSON()));
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -159,7 +176,7 @@ app.post('/api/transactions', async (req, res) => {
       description,
       paymentMethod: paymentMethod || 'Cash'
     });
-    res.status(201).json(newTransaction);
+    res.status(201).json(newTransaction.toJSON());
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -168,7 +185,7 @@ app.post('/api/transactions', async (req, res) => {
 app.put('/api/transactions/:id', async (req, res) => {
   try {
     const updated = await Transaction.findByIdAndUpdate(req.params.id, req.body, { new: true });
-    res.json(updated);
+    res.json(updated ? updated.toJSON() : null);
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -239,8 +256,8 @@ app.get('/api/summary/by-category', async (req, res) => {
     expenses.forEach(t => {
       const val = Number(t.amount) || 0;
       totalExpense += val;
-      const catLabel = CATEGORY_NAMES[t.category] || t.category;
-      categoryMap[catLabel] = (categoryMap[catLabel] || 0) + val;
+      const catKey = t.category || 'other';
+      categoryMap[catKey] = (categoryMap[catKey] || 0) + val;
     });
 
     const result = Object.keys(categoryMap).map(category => ({
@@ -341,7 +358,6 @@ app.post('/api/telegram-webhook', async (req, res) => {
   const chatId = msg.chat.id;
   const text = msg.text.trim();
 
-  // Command /start
   if (text === '/start') {
     return sendTelegramMessage(chatId,
 `Halo! 👋 Selamat datang di *FinanceTracker Bot* 💰
@@ -362,7 +378,6 @@ Catat keuanganmu langsung dari Telegram!
     );
   }
 
-  // Command /saldo
   if (text === '/saldo') {
     try {
       const txs = await Transaction.find();
@@ -391,7 +406,6 @@ ${emoji} *Saldo:* ${formatRupiah(bal)}
     }
   }
 
-  // Command /riwayat
   if (text === '/riwayat') {
     try {
       const recent = await Transaction.find().sort({ date: -1, createdAt: -1 }).limit(10);
@@ -412,7 +426,6 @@ ${emoji} *Saldo:* ${formatRupiah(bal)}
     }
   }
 
-  // Input Transaksi Otomatis
   const words = text.split(/\s+/);
   if (words.length >= 3) {
     const first = words[0].toLowerCase();
@@ -425,7 +438,6 @@ ${emoji} *Saldo:* ${formatRupiah(bal)}
 
     if (!type) return;
 
-    // Cari nominal di kata paling belakang yang berbentuk angka
     let amount = null;
     let amountIndex = -1;
     for (let i = words.length - 1; i >= 1; i--) {
@@ -439,7 +451,6 @@ ${emoji} *Saldo:* ${formatRupiah(bal)}
 
     if (!amount) return;
 
-    // Cek metode bayar setelah nominal (opsional)
     let paymentMethod = 'Cash';
     if (amountIndex < words.length - 1) {
       const afterAmount = words.slice(amountIndex + 1).join(' ').toLowerCase();
@@ -470,7 +481,6 @@ ${emoji} *Saldo:* ${formatRupiah(bal)}
 
       const typeLabel = type === 'income' ? '📈 Pemasukan' : '📉 Pengeluaran';
 
-      // Format teks balasan persis seperti semula
       return sendTelegramMessage(chatId,
 `✅ *Transaksi Tercatat!*
 
