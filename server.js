@@ -11,16 +11,36 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// ─── Koneksi MongoDB ───
+// ─── Koneksi MongoDB Ter-cache untuk Vercel Serverless ───
 const MONGODB_URI = process.env.MONGODB_URI;
+let cachedConnection = null;
 
-if (MONGODB_URI) {
-  mongoose.connect(MONGODB_URI)
-    .then(() => console.log('🍃 MongoDB Connected'))
-    .catch(err => console.error('❌ MongoDB Connection Error:', err));
-} else {
-  console.log('⚠️ MONGODB_URI environment variable belum diset.');
+async function connectToDatabase() {
+  if (cachedConnection && mongoose.connection.readyState === 1) {
+    return cachedConnection;
+  }
+  if (!MONGODB_URI) {
+    throw new Error('MONGODB_URI environment variable belum diset.');
+  }
+  cachedConnection = await mongoose.connect(MONGODB_URI, {
+    bufferCommands: false
+  });
+  return cachedConnection;
 }
+
+// Middleware: pastikan database terhubung
+app.use(async (req, res, next) => {
+  if (req.path.startsWith('/api')) {
+    try {
+      await connectToDatabase();
+      next();
+    } catch (err) {
+      return res.status(500).json({ error: 'Koneksi database gagal: ' + err.message });
+    }
+  } else {
+    next();
+  }
+});
 
 // ─── Skema Database ───
 const TransactionSchema = new mongoose.Schema({
@@ -42,56 +62,64 @@ const SettingSchema = new mongoose.Schema({
 const Transaction = mongoose.models.Transaction || mongoose.model('Transaction', TransactionSchema);
 const Setting = mongoose.models.Setting || mongoose.model('Setting', SettingSchema);
 
-// ─── Helper Google Sheets Webhook ───
-async function sendToGoogleSheets(transaction) {
-  try {
-    const settings = await Setting.findOne();
-    if (!settings || !settings.webhookUrl) return;
+// ─── Kategori & Label Asli ───
+const KEYWORD_MAP = {
+  'food': ['makan', 'kopi', 'starbucks', 'kenangan', 'janji jiwa', 'nasi', 'ayam', 'bakso', 'mie', 'sate', 'grabfood', 'shopeefood', 'warteg', 'kantin', 'resto', 'cafe', 'minuman', 'snack', 'roti', 'indomie', 'pizza', 'burger', 'sushi', 'mcd', 'kfc', 'gopay food', 'minum'],
+  'transport': ['grab', 'gojek', 'uber', 'bensin', 'parkir', 'tol', 'bus', 'kereta', 'mrt', 'lrt', 'transjakarta', 'ojek', 'taxi', 'bbm', 'pertamina', 'shell', 'solar'],
+  'shopping': ['tokopedia', 'shopee', 'lazada', 'blibli', 'baju', 'sepatu', 'tas', 'belanja', 'mall', 'toko', 'olshop', 'fashion'],
+  'bills': ['listrik', 'pln', 'wifi', 'internet', 'air', 'pdam', 'gas', 'pulsa', 'paket data', 'telkomsel', 'indosat', 'xl', 'sewa', 'kos', 'kontrakan', 'iuran'],
+  'entertainment': ['netflix', 'spotify', 'bioskop', 'game', 'youtube', 'disney', 'nonton', 'konser', 'wisata', 'liburan', 'rekreasi'],
+  'health': ['obat', 'dokter', 'rumah sakit', 'apotek', 'vitamin', 'gym', 'bpjs', 'asuransi kesehatan', 'klinik'],
+  'education': ['buku', 'kursus', 'udemy', 'sekolah', 'kuliah', 'les', 'spp', 'seminar', 'workshop', 'training'],
+  'salary': ['gaji', 'salary', 'payroll', 'upah', 'honor'],
+  'freelance': ['freelance', 'project', 'proyek', 'klien', 'client', 'jasa'],
+  'investment': ['investasi', 'saham', 'reksadana', 'crypto', 'deposito', 'dividen', 'trading', 'obligasi'],
+  'gift': ['hadiah', 'kado', 'gift', 'bonus', 'thr', 'angpao']
+};
 
-    const payload = JSON.stringify({
-      date: transaction.date,
-      type: transaction.type,
-      category: transaction.category,
-      amount: transaction.amount,
-      description: transaction.description,
-      paymentMethod: transaction.paymentMethod,
-      id: transaction._id
-    });
+const CATEGORY_NAMES = {
+  food: '🍔 Makanan & Minuman',
+  transport: '🚗 Transportasi',
+  shopping: '🛒 Belanja',
+  bills: '💡 Tagihan & Utilitas',
+  entertainment: '🎬 Hiburan',
+  health: '🏥 Kesehatan',
+  education: '📚 Pendidikan',
+  salary: '💰 Gaji',
+  freelance: '💻 Freelance',
+  investment: '📈 Investasi',
+  gift: '🎁 Hadiah',
+  other: '📌 Lainnya'
+};
 
-    function doRequest(url, body, redirectCount) {
-      if (redirectCount > 5) return;
-      try {
-        const urlObj = new URL(url);
-        const options = {
-          hostname: urlObj.hostname,
-          path: urlObj.pathname + urlObj.search,
-          method: body ? 'POST' : 'GET',
-          headers: body ? {
-            'Content-Type': 'application/json',
-            'Content-Length': Buffer.byteLength(body)
-          } : {}
-        };
+const PAYMENT_ALIASES = {
+  cash: 'Cash', tunai: 'Cash',
+  transfer: 'Transfer Bank', tf: 'Transfer Bank', bank: 'Transfer Bank',
+  ewallet: 'E-Wallet', ovo: 'E-Wallet', gopay: 'E-Wallet', dana: 'E-Wallet', shopeepay: 'E-Wallet',
+  cc: 'Kartu Kredit', kredit: 'Kartu Kredit'
+};
 
-        const req = https.request(options, (res) => {
-          let responseData = '';
-          res.on('data', (chunk) => { responseData += chunk; });
-          res.on('end', () => {
-            if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
-              doRequest(res.headers.location, [302, 303].includes(res.statusCode) ? null : body, redirectCount + 1);
-            }
-          });
-        });
-
-        req.on('error', (err) => console.error('❌ Google Sheets error:', err.message));
-        if (body) req.write(body);
-        req.end();
-      } catch (e) {}
+function suggestCategory(description, type) {
+  if (type === 'income') return 'salary';
+  if (!description) return 'other';
+  const lower = description.toLowerCase();
+  for (const [catId, keywords] of Object.entries(KEYWORD_MAP)) {
+    for (const kw of keywords) {
+      if (lower.includes(kw)) return catId;
     }
-
-    doRequest(settings.webhookUrl, payload, 0);
-  } catch (err) {
-    console.error('❌ Sheets sync error:', err.message);
   }
+  return 'other';
+}
+
+function formatRupiah(num) {
+  return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+}
+
+function getIndoDate() {
+  const d = new Date();
+  const offset = 7 * 60; // UTC+7 (WIB)
+  const local = new Date(d.getTime() + offset * 60000);
+  return local.toISOString().split('T')[0];
 }
 
 // ─── Halaman Utama ───
@@ -99,7 +127,7 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// ─── API Routes Transaksi ───
+// ─── API Routes Web ───
 app.get('/api/transactions', async (req, res) => {
   try {
     const { startDate, endDate, category, type } = req.query;
@@ -123,20 +151,14 @@ app.get('/api/transactions', async (req, res) => {
 app.post('/api/transactions', async (req, res) => {
   try {
     const { date, type, category, amount, description, paymentMethod } = req.body;
-    if (!date || !type || !category || amount === undefined || !description || !paymentMethod) {
-      return res.status(400).json({ error: 'Data wajib diisi semua' });
-    }
-
     const newTransaction = await Transaction.create({
-      date,
+      date: date || getIndoDate(),
       type,
       category,
       amount: Number(amount),
       description,
-      paymentMethod
+      paymentMethod: paymentMethod || 'Cash'
     });
-
-    sendToGoogleSheets(newTransaction);
     res.status(201).json(newTransaction);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -146,7 +168,6 @@ app.post('/api/transactions', async (req, res) => {
 app.put('/api/transactions/:id', async (req, res) => {
   try {
     const updated = await Transaction.findByIdAndUpdate(req.params.id, req.body, { new: true });
-    if (!updated) return res.status(404).json({ error: 'Transaksi tidak ditemukan' });
     res.json(updated);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -155,22 +176,20 @@ app.put('/api/transactions/:id', async (req, res) => {
 
 app.delete('/api/transactions/:id', async (req, res) => {
   try {
-    const deleted = await Transaction.findByIdAndDelete(req.params.id);
-    if (!deleted) return res.status(404).json({ error: 'Transaksi tidak ditemukan' });
+    await Transaction.findByIdAndDelete(req.params.id);
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
 });
 
-// ─── API Routes Summary ───
 app.get('/api/summary', async (req, res) => {
   try {
     const { month, year } = req.query;
     let query = {};
 
     if (month && year) {
-      const m = month.padStart(2, '0');
+      const m = month.toString().padStart(2, '0');
       query.date = { $regex: new RegExp(`^${year}-${m}`) };
     }
 
@@ -181,16 +200,23 @@ app.get('/api/summary', async (req, res) => {
     let countExpense = 0;
 
     transactions.forEach(t => {
+      const val = Number(t.amount) || 0;
       if (t.type === 'income') {
-        totalIncome += t.amount;
+        totalIncome += val;
         countIncome++;
       } else {
-        totalExpense += t.amount;
+        totalExpense += val;
         countExpense++;
       }
     });
 
-    res.json({ totalIncome, totalExpense, balance: totalIncome - totalExpense, countIncome, countExpense });
+    res.json({
+      totalIncome,
+      totalExpense,
+      balance: totalIncome - totalExpense,
+      countIncome,
+      countExpense
+    });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -202,7 +228,7 @@ app.get('/api/summary/by-category', async (req, res) => {
     let query = { type: 'expense' };
 
     if (month && year) {
-      const m = month.padStart(2, '0');
+      const m = month.toString().padStart(2, '0');
       query.date = { $regex: new RegExp(`^${year}-${m}`) };
     }
 
@@ -211,8 +237,10 @@ app.get('/api/summary/by-category', async (req, res) => {
     let totalExpense = 0;
 
     expenses.forEach(t => {
-      totalExpense += t.amount;
-      categoryMap[t.category] = (categoryMap[t.category] || 0) + t.amount;
+      const val = Number(t.amount) || 0;
+      totalExpense += val;
+      const catLabel = CATEGORY_NAMES[t.category] || t.category;
+      categoryMap[catLabel] = (categoryMap[catLabel] || 0) + val;
     });
 
     const result = Object.keys(categoryMap).map(category => ({
@@ -242,8 +270,9 @@ app.get('/api/summary/monthly-trend', async (req, res) => {
       let expense = 0;
 
       txs.forEach(t => {
-        if (t.type === 'income') income += t.amount;
-        else expense += t.amount;
+        const val = Number(t.amount) || 0;
+        if (t.type === 'income') income += val;
+        else expense += val;
       });
 
       result.push({ month: m, year: y, income, expense });
@@ -255,7 +284,6 @@ app.get('/api/summary/monthly-trend', async (req, res) => {
   }
 });
 
-// ─── API Settings ───
 app.get('/api/settings', async (req, res) => {
   try {
     let settings = await Setting.findOne();
@@ -266,23 +294,11 @@ app.get('/api/settings', async (req, res) => {
   }
 });
 
-app.post('/api/settings/sheets-webhook', async (req, res) => {
-  try {
-    let settings = await Setting.findOne();
-    if (!settings) settings = new Setting();
-    settings.webhookUrl = req.body.webhookUrl;
-    await settings.save();
-    res.json({ success: true });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
 app.post('/api/settings/budget', async (req, res) => {
   try {
     let settings = await Setting.findOne();
     if (!settings) settings = new Setting();
-    settings.budgetLimit = req.body.budgetLimit;
+    settings.budgetLimit = Number(req.body.budgetLimit) || 0;
     await settings.save();
     res.json({ success: true });
   } catch (error) {
@@ -290,7 +306,7 @@ app.post('/api/settings/budget', async (req, res) => {
   }
 });
 
-// ─── Telegram Webhook & Integration ───
+// ─── Telegram Webhook ───
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 
 function sendTelegramMessage(chatId, text) {
@@ -306,11 +322,10 @@ function sendTelegramMessage(chatId, text) {
   req.end();
 }
 
-// Endpoint untuk registrasi Webhook ke Telegram
 app.get('/api/setup-telegram', (req, res) => {
   if (!BOT_TOKEN) return res.status(400).send('TELEGRAM_BOT_TOKEN belum diset di Vercel');
   const webhookUrl = `https://${req.headers.host}/api/telegram-webhook`;
-  
+
   https.get(`https://api.telegram.org/bot${BOT_TOKEN}/setWebhook?url=${webhookUrl}`, (apiRes) => {
     let data = '';
     apiRes.on('data', chunk => data += chunk);
@@ -318,54 +333,162 @@ app.get('/api/setup-telegram', (req, res) => {
   }).on('error', err => res.status(500).send(err.message));
 });
 
-// Endpoint penerima pesan Telegram (Webhook Handler)
 app.post('/api/telegram-webhook', async (req, res) => {
-  res.sendStatus(200); // Balas Telegram secepatnya
+  res.sendStatus(200);
   const msg = req.body.message;
   if (!msg || !msg.text) return;
 
   const chatId = msg.chat.id;
   const text = msg.text.trim();
 
+  // Command /start
   if (text === '/start') {
-    return sendTelegramMessage(chatId, 'Halo! Kirim pesan dengan format:\n`keluar Makan 25000`\n`masuk Gaji 5000000`');
+    return sendTelegramMessage(chatId,
+`Halo! 👋 Selamat datang di *FinanceTracker Bot* 💰
+
+Catat keuanganmu langsung dari Telegram!
+
+*Format input:*
+\`keluar [deskripsi] [nominal]\`
+\`masuk [deskripsi] [nominal]\`
+
+*Contoh:*
+• \`keluar Makan Bakso 20000\`
+• \`masuk Gaji 5000000 transfer\`
+
+*Perintah:*
+/saldo — Cek saldo & ringkasan
+/riwayat — 10 transaksi terakhir`
+    );
   }
 
+  // Command /saldo
+  if (text === '/saldo') {
+    try {
+      const txs = await Transaction.find();
+      let inc = 0, exp = 0, countInc = 0, countExp = 0;
+      txs.forEach(t => {
+        if (t.type === 'income') {
+          inc += t.amount;
+          countInc++;
+        } else {
+          exp += t.amount;
+          countExp++;
+        }
+      });
+      const bal = inc - exp;
+      const emoji = bal >= 0 ? '💚' : '❤️';
+
+      return sendTelegramMessage(chatId,
+`📊 *Ringkasan Keuangan*
+
+${emoji} *Saldo:* ${formatRupiah(bal)}
+📈 *Pemasukan:* ${formatRupiah(inc)} (${countInc} transaksi)
+📉 *Pengeluaran:* ${formatRupiah(exp)} (${countExp} transaksi)`
+      );
+    } catch (e) {
+      return sendTelegramMessage(chatId, '❌ Gagal membaca saldo: ' + e.message);
+    }
+  }
+
+  // Command /riwayat
+  if (text === '/riwayat') {
+    try {
+      const recent = await Transaction.find().sort({ date: -1, createdAt: -1 }).limit(10);
+      if (recent.length === 0) {
+        return sendTelegramMessage(chatId, '📋 Belum ada transaksi. Mulai catat keuanganmu!');
+      }
+      let rText = '📋 *10 Transaksi Terakhir:*\n\n';
+      recent.forEach(t => {
+        const sign = t.type === 'income' ? '+' : '-';
+        const icon = t.type === 'income' ? '🟢' : '🔴';
+        const d = new Date(t.date);
+        const dateStr = `${d.getDate()}/${d.getMonth() + 1}`;
+        rText += `${icon} ${dateStr} | ${sign}${formatRupiah(t.amount)} | ${t.description}\n`;
+      });
+      return sendTelegramMessage(chatId, rText);
+    } catch (e) {
+      return sendTelegramMessage(chatId, '❌ Gagal membaca riwayat: ' + e.message);
+    }
+  }
+
+  // Input Transaksi Otomatis
   const words = text.split(/\s+/);
   if (words.length >= 3) {
     const first = words[0].toLowerCase();
-    const type = ['keluar', 'bayar', 'beli'].includes(first) ? 'expense' : (['masuk', 'terima'].includes(first) ? 'income' : null);
-    
-    // Cari nominal di kata terakhir
-    const cleanAmount = words[words.length - 1].replace(/[.,]/g, '');
-    const amount = parseInt(cleanAmount);
+    let type = null;
+    if (['keluar', 'pengeluaran', 'bayar', 'beli', 'expense', 'out', '-'].includes(first)) {
+      type = 'expense';
+    } else if (['masuk', 'pemasukan', 'terima', 'income', 'in', '+'].includes(first)) {
+      type = 'income';
+    }
 
-    if (type && amount > 0) {
-      const description = words.slice(1, words.length - 1).join(' ');
-      const today = new Date().toISOString().split('T')[0];
+    if (!type) return;
 
-      try {
-        const tx = await Transaction.create({
-          date: today,
-          type,
-          category: type === 'income' ? 'Gaji' : 'Makanan & Minuman',
-          amount,
-          description,
-          paymentMethod: 'Cash'
-        });
-
-        sendToGoogleSheets(tx);
-        return sendTelegramMessage(chatId, `✅ *Transaksi Berhasil Disimpan!*\n${type === 'income' ? 'Pemasukan' : 'Pengeluaran'}: Rp ${amount.toLocaleString('id-ID')}\nKet: ${description}`);
-      } catch (err) {
-        return sendTelegramMessage(chatId, '❌ Gagal simpan ke database: ' + err.message);
+    // Cari nominal di kata paling belakang yang berbentuk angka
+    let amount = null;
+    let amountIndex = -1;
+    for (let i = words.length - 1; i >= 1; i--) {
+      const cleaned = words[i].replace(/[.,]/g, '');
+      if (/^\d+$/.test(cleaned) && parseInt(cleaned) > 0) {
+        amount = parseInt(cleaned);
+        amountIndex = i;
+        break;
       }
+    }
+
+    if (!amount) return;
+
+    // Cek metode bayar setelah nominal (opsional)
+    let paymentMethod = 'Cash';
+    if (amountIndex < words.length - 1) {
+      const afterAmount = words.slice(amountIndex + 1).join(' ').toLowerCase();
+      for (const [alias, method] of Object.entries(PAYMENT_ALIASES)) {
+        if (afterAmount.includes(alias)) {
+          paymentMethod = method;
+          break;
+        }
+      }
+    }
+
+    const descWords = words.slice(1, amountIndex);
+    if (descWords.length === 0) return;
+    const description = descWords.join(' ');
+    const catId = suggestCategory(description, type);
+    const catName = CATEGORY_NAMES[catId] || catId;
+    const date = getIndoDate();
+
+    try {
+      await Transaction.create({
+        date,
+        type,
+        category: catId,
+        amount,
+        description,
+        paymentMethod
+      });
+
+      const typeLabel = type === 'income' ? '📈 Pemasukan' : '📉 Pengeluaran';
+
+      // Format teks balasan persis seperti semula
+      return sendTelegramMessage(chatId,
+`✅ *Transaksi Tercatat!*
+
+${typeLabel}: *${formatRupiah(amount)}*
+📝 ${description}
+📂 ${catName}
+💳 ${paymentMethod}
+
+_Ketik /saldo untuk cek saldo_`
+      );
+    } catch (err) {
+      return sendTelegramMessage(chatId, '❌ Gagal menyimpan transaksi: ' + err.message);
     }
   }
 });
 
-// Jalankan di lokal jika bukan Vercel
 if (!process.env.VERCEL) {
-  app.listen(PORT, () => console.log(`🚀 Server on port ${PORT}`));
+  app.listen(PORT, () => console.log(`🚀 Port ${PORT}`));
 }
 
 module.exports = app;
