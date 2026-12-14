@@ -1,0 +1,440 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-14T16:22:54.060584+00:00",
+  "title": "Design System: TirFinance",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Primary",
+        "canonical": "#245f4c",
+        "tonalRamp": [
+          "oklch(15.00% 0.0345 168.91)",
+          "oklch(26.43% 0.0520 168.91)",
+          "oklch(37.86% 0.0631 168.91)",
+          "oklch(49.29% 0.0686 168.91)",
+          "oklch(60.71% 0.0686 168.91)",
+          "oklch(72.14% 0.0631 168.91)",
+          "oklch(83.57% 0.0520 168.91)",
+          "oklch(95.00% 0.0345 168.91)"
+        ]
+      },
+      "primary-hover": {
+        "role": "primary",
+        "displayName": "Primary Hover",
+        "canonical": "#194a39",
+        "tonalRamp": [
+          "oklch(15.00% 0.0302 167.03)",
+          "oklch(26.43% 0.0456 167.03)",
+          "oklch(37.86% 0.0553 167.03)",
+          "oklch(49.29% 0.0601 167.03)",
+          "oklch(60.71% 0.0601 167.03)",
+          "oklch(72.14% 0.0553 167.03)",
+          "oklch(83.57% 0.0456 167.03)",
+          "oklch(95.00% 0.0302 167.03)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#21322d",
+        "tonalRamp": [
+          "oklch(15.00% 0.0121 174.41)",
+          "oklch(26.43% 0.0182 174.41)",
+          "oklch(37.86% 0.0220 174.41)",
+          "oklch(49.29% 0.0240 174.41)",
+          "oklch(60.71% 0.0240 174.41)",
+          "oklch(72.14% 0.0220 174.41)",
+          "oklch(83.57% 0.0182 174.41)",
+          "oklch(95.00% 0.0121 174.41)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#64756e",
+        "tonalRamp": [
+          "oklch(15.00% 0.0114 168.70)",
+          "oklch(26.43% 0.0172 168.70)",
+          "oklch(37.86% 0.0209 168.70)",
+          "oklch(49.29% 0.0227 168.70)",
+          "oklch(60.71% 0.0227 168.70)",
+          "oklch(72.14% 0.0209 168.70)",
+          "oklch(83.57% 0.0172 168.70)",
+          "oklch(95.00% 0.0114 168.70)"
+        ]
+      },
+      "background": {
+        "role": "semantic",
+        "displayName": "background",
+        "canonical": "#edf2f8",
+        "tonalRamp": [
+          "#edf2f8"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15.00% 0.0000 89.88)",
+          "oklch(26.43% 0.0000 89.88)",
+          "oklch(37.86% 0.0000 89.88)",
+          "oklch(49.29% 0.0000 89.88)",
+          "oklch(60.71% 0.0000 89.88)",
+          "oklch(72.14% 0.0000 89.88)",
+          "oklch(83.57% 0.0000 89.88)",
+          "oklch(95.00% 0.0000 89.88)"
+        ]
+      },
+      "border": {
+        "role": "semantic",
+        "displayName": "border",
+        "canonical": "#d3deeb",
+        "tonalRamp": [
+          "#d3deeb"
+        ]
+      },
+      "income": {
+        "role": "semantic",
+        "displayName": "income",
+        "canonical": "#17633e",
+        "tonalRamp": [
+          "#17633e"
+        ]
+      },
+      "expense": {
+        "role": "semantic",
+        "displayName": "expense",
+        "canonical": "#a6362b",
+        "tonalRamp": [
+          "#a6362b"
+        ]
+      },
+      "dark-background": {
+        "role": "neutral",
+        "displayName": "Dark Background",
+        "canonical": "#16211d",
+        "tonalRamp": [
+          "oklch(15.00% 0.0087 170.39)",
+          "oklch(26.43% 0.0131 170.39)",
+          "oklch(37.86% 0.0159 170.39)",
+          "oklch(49.29% 0.0172 170.39)",
+          "oklch(60.71% 0.0172 170.39)",
+          "oklch(72.14% 0.0159 170.39)",
+          "oklch(83.57% 0.0131 170.39)",
+          "oklch(95.00% 0.0087 170.39)"
+        ]
+      },
+      "dark-surface": {
+        "role": "neutral",
+        "displayName": "Dark Surface",
+        "canonical": "#1d2c25",
+        "tonalRamp": [
+          "oklch(15.00% 0.0120 164.27)",
+          "oklch(26.43% 0.0181 164.27)",
+          "oklch(37.86% 0.0219 164.27)",
+          "oklch(49.29% 0.0238 164.27)",
+          "oklch(60.71% 0.0238 164.27)",
+          "oklch(72.14% 0.0219 164.27)",
+          "oklch(83.57% 0.0181 164.27)",
+          "oklch(95.00% 0.0120 164.27)"
+        ]
+      },
+      "dark-ink": {
+        "role": "neutral",
+        "displayName": "Dark Ink",
+        "canonical": "#e0e9e4",
+        "tonalRamp": [
+          "oklch(15.00% 0.0058 162.03)",
+          "oklch(26.43% 0.0088 162.03)",
+          "oklch(37.86% 0.0106 162.03)",
+          "oklch(49.29% 0.0116 162.03)",
+          "oklch(60.71% 0.0116 162.03)",
+          "oklch(72.14% 0.0106 162.03)",
+          "oklch(83.57% 0.0088 162.03)",
+          "oklch(95.00% 0.0058 162.03)"
+        ]
+      },
+      "dark-muted": {
+        "role": "neutral",
+        "displayName": "Dark Muted",
+        "canonical": "#a6b7af",
+        "tonalRamp": [
+          "oklch(15.00% 0.0109 165.90)",
+          "oklch(26.43% 0.0165 165.90)",
+          "oklch(37.86% 0.0200 165.90)",
+          "oklch(49.29% 0.0217 165.90)",
+          "oklch(60.71% 0.0217 165.90)",
+          "oklch(72.14% 0.0200 165.90)",
+          "oklch(83.57% 0.0165 165.90)",
+          "oklch(95.00% 0.0109 165.90)"
+        ]
+      },
+      "dark-border": {
+        "role": "neutral",
+        "displayName": "Dark Border",
+        "canonical": "#33483e",
+        "tonalRamp": [
+          "oklch(15.00% 0.0156 163.93)",
+          "oklch(26.43% 0.0236 163.93)",
+          "oklch(37.86% 0.0286 163.93)",
+          "oklch(49.29% 0.0311 163.93)",
+          "oklch(60.71% 0.0311 163.93)",
+          "oklch(72.14% 0.0286 163.93)",
+          "oklch(83.57% 0.0236 163.93)",
+          "oklch(95.00% 0.0156 163.93)"
+        ]
+      },
+      "dark-accent": {
+        "role": "primary",
+        "displayName": "Dark Accent",
+        "canonical": "#8cc7ab",
+        "tonalRamp": [
+          "oklch(15.00% 0.0364 163.63)",
+          "oklch(26.43% 0.0548 163.63)",
+          "oklch(37.86% 0.0665 163.63)",
+          "oklch(49.29% 0.0723 163.63)",
+          "oklch(60.71% 0.0723 163.63)",
+          "oklch(72.14% 0.0665 163.63)",
+          "oklch(83.57% 0.0548 163.63)",
+          "oklch(95.00% 0.0364 163.63)"
+        ]
+      },
+      "dark-income": {
+        "role": "semantic",
+        "displayName": "Dark Income",
+        "canonical": "#8bc9a9",
+        "tonalRamp": [
+          "oklch(15.00% 0.0391 161.39)",
+          "oklch(26.43% 0.0589 161.39)",
+          "oklch(37.86% 0.0715 161.39)",
+          "oklch(49.29% 0.0778 161.39)",
+          "oklch(60.71% 0.0778 161.39)",
+          "oklch(72.14% 0.0715 161.39)",
+          "oklch(83.57% 0.0589 161.39)",
+          "oklch(95.00% 0.0391 161.39)"
+        ]
+      },
+      "dark-expense": {
+        "role": "semantic",
+        "displayName": "Dark Expense",
+        "canonical": "#e79a84",
+        "tonalRamp": [
+          "oklch(15.00% 0.0489 36.65)",
+          "oklch(26.43% 0.0738 36.65)",
+          "oklch(37.86% 0.0895 36.65)",
+          "oklch(49.29% 0.0973 36.65)",
+          "oklch(60.71% 0.0973 36.65)",
+          "oklch(72.14% 0.0895 36.65)",
+          "oklch(83.57% 0.0738 36.65)",
+          "oklch(95.00% 0.0489 36.65)"
+        ]
+      },
+      "balance-card": {
+        "role": "surface",
+        "displayName": "balance-card",
+        "canonical": "#214eb4",
+        "tonalRamp": [
+          "#214eb4"
+        ]
+      },
+      "income-card": {
+        "role": "surface",
+        "displayName": "income-card",
+        "canonical": "#e1f4e9",
+        "tonalRamp": [
+          "#e1f4e9"
+        ]
+      },
+      "expense-card": {
+        "role": "surface",
+        "displayName": "expense-card",
+        "canonical": "#ffebe5",
+        "tonalRamp": [
+          "#ffebe5"
+        ]
+      },
+      "net-card": {
+        "role": "surface",
+        "displayName": "net-card",
+        "canonical": "#eee9fb",
+        "tonalRamp": [
+          "#eee9fb"
+        ]
+      },
+      "table-heading": {
+        "role": "semantic",
+        "displayName": "table-heading",
+        "canonical": "#e3ebf7",
+        "tonalRamp": [
+          "#e3ebf7"
+        ]
+      },
+      "food-label": {
+        "role": "surface",
+        "displayName": "food-label",
+        "canonical": "#fff0dc",
+        "tonalRamp": [
+          "#fff0dc"
+        ]
+      },
+      "transport-label": {
+        "role": "surface",
+        "displayName": "transport-label",
+        "canonical": "#e4efff",
+        "tonalRamp": [
+          "#e4efff"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Judul halaman",
+        "purpose": "Hierarki utama halaman aplikasi."
+      },
+      "body": {
+        "displayName": "Teks aplikasi",
+        "purpose": "Konten dan formulir yang mudah dibaca."
+      }
+    },
+    "shadows": [
+      {
+        "name": "dialog",
+        "value": "0 20px 70px #102b2530",
+        "purpose": "Dialog transaksi di atas ruang kerja."
+      },
+      {
+        "name": "notification",
+        "value": "0 8px 25px #00000020",
+        "purpose": "Notifikasi sementara."
+      }
+    ],
+    "motion": [
+      {
+        "name": "view-reveal",
+        "value": "reveal 0.2s ease-out",
+        "purpose": "Pergantian tampilan singkat; dimatikan pada reduced motion."
+      },
+      {
+        "name": "budget-width",
+        "value": "width 0.3s ease-out",
+        "purpose": "Perubahan penggunaan anggaran."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobile",
+        "value": "650px"
+      },
+      {
+        "name": "drawer",
+        "value": "900px"
+      },
+      {
+        "name": "compact-desktop",
+        "value": "1150px"
+      },
+      {
+        "name": "wide",
+        "value": "1600px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Tombol primer",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Tindakan utama dalam formulir dan ruang kerja.",
+      "html": "<button class=\"ds-primary\">Simpan transaksi</button>",
+      "css": ".ds-primary{background:var(--tf-green,#245f4c);color:#fff;border:1px solid #245f4c;border-radius:7px;min-height:40px;padding:8px 16px;font:600 14px Segoe UI,sans-serif;cursor:pointer}.ds-primary:hover{background:#194a39}.ds-primary:focus-visible{outline:3px solid #70a38a;outline-offset:3px}.ds-primary:disabled{opacity:.65;cursor:wait}"
+    },
+    {
+      "name": "Tombol outline",
+      "kind": "button",
+      "description": "Tindakan sekunder seperti ekspor dan batal.",
+      "html": "<button class=\"ds-outline\">Ekspor CSV</button>",
+      "css": ".ds-outline{background:transparent;color:var(--tf-ink,#21322d);border:1px solid var(--tf-line,#dde5e0);border-radius:7px;min-height:40px;padding:8px 16px;font:600 14px Segoe UI,sans-serif;cursor:pointer}.ds-outline:hover{background:var(--tf-bg,#f5f7f6);border-color:var(--tf-muted,#64756e)}.ds-outline:focus-visible{outline:3px solid #70a38a;outline-offset:3px}"
+    },
+    {
+      "name": "Input keterangan",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Input berlabel dengan placeholder yang terbaca.",
+      "html": "<label class=\"ds-field\">Keterangan<input placeholder=\"Belanja mingguan\"></label>",
+      "css": ".ds-field{display:grid;gap:8px;font:12px Segoe UI,sans-serif;color:var(--tf-ink,#21322d)}.ds-field input{min-height:42px;border:1px solid var(--tf-line,#dde5e0);border-radius:7px;background:var(--tf-white,#fff);color:var(--tf-ink,#21322d);padding:8px 12px;font:14px Segoe UI,sans-serif;caret-color:var(--tf-green,#245f4c)}.ds-field input::placeholder{color:var(--tf-muted,#64756e)}.ds-field input:hover{border-color:var(--tf-muted,#64756e)}.ds-field input:focus-visible{outline:3px solid #70a38a;outline-offset:3px}"
+    },
+    {
+      "name": "Navigasi aktif",
+      "kind": "nav",
+      "description": "Bidang lembut dan aria-current menandai lokasi aktif.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#dashboard\" aria-current=\"page\">Dashboard</a><a href=\"#transactions\">Transaksi</a></nav>",
+      "css": ".ds-nav{display:grid;gap:6px;font:14px Segoe UI,sans-serif}.ds-nav a{padding:12px 14px;color:var(--tf-muted,#64756e);text-decoration:none;border-radius:7px}.ds-nav a[aria-current]{background:#e8f0eb;color:#245f4c;font-weight:600}.ds-nav a:hover{background:var(--tf-bg,#f5f7f6)}.ds-nav a:focus-visible{outline:3px solid #70a38a;outline-offset:3px}"
+    },
+    {
+      "name": "Tag status",
+      "kind": "chip",
+      "description": "Status tekstual dengan bidang warna semantik.",
+      "html": "<span class=\"ds-status\">Berjalan</span>",
+      "css": ".ds-status{display:inline-block;background:#e8f1eb;color:#245f4c;border-radius:5px;padding:5px 9px;font:12px Segoe UI,sans-serif;white-space:nowrap}"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Permukaan datar untuk grafik, tabel, dan pengaturan.",
+      "html": "<section class=\"ds-panel\"><h2>Anggaran</h2><p>Batas pengeluaran untuk bulan yang dipilih.</p></section>",
+      "css": ".ds-panel{background:var(--tf-white,#fff);color:var(--tf-ink,#21322d);border:1px solid var(--tf-line,#dde5e0);border-radius:12px;padding:24px;font:14px/1.5 Segoe UI,sans-serif}.ds-panel h2{margin:0 0 8px;font-size:16px;font-weight:650}.ds-panel p{margin:0;color:var(--tf-muted,#64756e);font-size:12px}"
+    },
+    {
+      "name": "Navigasi bawah Android",
+      "kind": "nav",
+      "description": "Empat halaman utama pada paket Capacitor; aktif ditandai aria-current.",
+      "html": "<nav class=\"ds-bottom\"><a href=\"#dashboard\" aria-current=\"page\">Dashboard</a><a href=\"#transactions\">Transaksi</a><a href=\"#reports\">Rekap bulanan</a><a href=\"#settings\">Pengaturan</a></nav>",
+      "css": ".ds-bottom{display:flex;justify-content:space-around;background:var(--tf-white,#fff);border-top:1px solid var(--tf-line,#dde5e0);padding:8px 6px calc(8px + env(safe-area-inset-bottom))}.ds-bottom a{display:flex;align-items:center;justify-content:center;font:11px Segoe UI,sans-serif;color:var(--tf-muted,#64756e);padding:5px 12px;text-decoration:none;min-width:64px}.ds-bottom a[aria-current]{color:var(--tf-green,#245f4c);font-weight:650}.ds-bottom a:hover{background:var(--tf-bg,#f5f7f6)}.ds-bottom a:focus-visible{outline:3px solid #70a38a;outline-offset:3px}"
+    },
+    {
+      "name": "Perbandingan bulanan",
+      "kind": "custom",
+      "description": "Perubahan pengeluaran dua bulan selesai; contoh nilai pada snippet hanya ilustrasi.",
+      "html": "<section class=\"ds-insight\"><div><h2>November: lebih hemat</h2><p>Pengeluaran turun Rp 100.000 dibanding Oktober.</p><small>Nilai ilustrasi untuk dokumentasi komponen.</small></div><a href=\"#reports\">Lihat rekap</a></section>",
+      "css": ".ds-insight{display:flex;align-items:center;justify-content:space-between;gap:22px;padding:20px 24px;border:1px solid var(--tf-line,#dde5e0);border-radius:12px;background:var(--tf-white,#fff);font-family:Segoe UI,sans-serif}.ds-insight h2{font-size:16px;margin:0;color:var(--tf-income,#247253)}.ds-insight p{margin:7px 0 0;font-size:13px;color:var(--tf-muted,#64756e)}.ds-insight small{display:block;margin-top:5px;font-size:12px;color:var(--tf-muted,#64756e)}.ds-insight a{font-size:12px;color:var(--tf-green,#245f4c)}.ds-insight a:hover{text-decoration:underline}.ds-insight a:focus-visible{outline:3px solid #70a38a;outline-offset:3px}@media(max-width:650px){.ds-insight{display:block;padding:19px 18px}.ds-insight a{display:inline-block;margin-top:14px}}"
+    },
+    {
+      "name": "Cadangan lokal",
+      "kind": "custom",
+      "description": "Pindah HP secara manual melalui cadangan dan impor; tidak ada sinkronisasi akun.",
+      "html": "<section class=\"ds-backup\"><h2>Data tersimpan di HP ini</h2><p>Langsung pakai tanpa akun atau internet.</p><button class=\"ds-backup-primary\">Cadangkan semua data</button><button class=\"ds-backup-outline\">Impor history / pulihkan cadangan</button></section>",
+      "css": ".ds-backup{font-family:Segoe UI,sans-serif;color:var(--tf-ink,#21322d)}.ds-backup h2{font-size:16px;margin:0 0 10px}.ds-backup p{font-size:13px;color:var(--tf-muted,#64756e)}.ds-backup button{display:block;width:100%;padding:10px 14px;margin-top:12px;min-height:40px;border-radius:7px;font:600 14px Segoe UI,sans-serif;cursor:pointer}.ds-backup-primary{background:#245f4c;color:#fff;border:1px solid #245f4c}.ds-backup-primary:hover{background:#194a39}.ds-backup-outline{background:transparent;border:1px solid var(--tf-line,#dde5e0);color:var(--tf-ink,#21322d)}.ds-backup-outline:hover{background:var(--tf-bg,#f5f7f6)}.ds-backup button:focus-visible{outline:3px solid #70a38a;outline-offset:3px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Catatan bulanan yang terbaca",
+    "overview": "Deskripsi ini menangkap implementasi yang sudah dibangun, bukan pilihan metafora yang pernah disetujui pengguna. Basis komponen adalah [Tabler](https://github.com/tabler/tabler), MIT, sesuai permintaan memakai UI dari GitHub. Arah eksplorasi awal sudah digantikan permintaan tersebut. Tidak ada comp gambar yang disetujui.\n\nTarget akhir yang dikonfirmasi adalah APK Android offline yang langsung membuka dashboard, tanpa akun, login, server, Render, atau pengisian alamat layanan. UI web responsif dibundel lokal melalui Capacitor 8 menjadi aplikasi hybrid Android, bukan UI Kotlin native. Entry APK adalah `mobile/offline-entry.js`; transaksi dan anggaran disimpan di IndexedDB melalui `mobile/local-store.js`. Pindah HP memakai cadangan dan pemulihan manual, bukan sinkronisasi akun otomatis. Tidak ada deployment atau perubahan database production dalam pekerjaan ini.\n\nAntarmuka mengutamakan pemindaian angka, tabel, dan formulir yang familiar. Hijau membawa identitas dan tindakan utama; warna data mendukung arti pemasukan dan pengeluaran. Bahasa antarmuka Indonesia.",
+    "keyCharacteristics": [
+      "Navigasi dan kontrol aplikasi yang familiar.",
+      "Permukaan datar, garis pembagi tipis, ruang antarkelompok jelas.",
+      "Angka tabular dan status yang tetap diberi teks.",
+      "Tema terang dan gelap memakai pasangan token masing-masing."
+    ],
+    "rules": [
+      {
+        "name": "The Meaning Rule",
+        "body": "Pembedaan pemasukan, pengeluaran, dan status harus tetap terbaca melalui label atau tanda, bukan warna saja.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do pertahankan label Indonesia yang menyebut tindakan dan keadaan data.",
+      "Do gunakan angka tabular serta susunan tabel vertikal tanpa geser samping pada layar sempit.",
+      "Do pasangkan warna semantik dengan teks atau tanda yang jelas."
+    ],
+    "donts": [
+      "Don't menambahkan gradient, emoji dekoratif, atau ornamen yang tidak membantu pembacaan.",
+      "Don't menampilkan data contoh sebagai data pengguna atau keberhasilan palsu ketika penyimpanan gagal.",
+      "Don't mengubah komposisi aplikasi menjadi poster atau menutupi navigasi dengan ekspresi visual."
+    ],
+    "refinement": "Versi3.2: kartu ringkasan berwarna menurut arti, kategori dengan badge warna, tabel bergaris dan baris selang-seling; transaksi HP ringkas kiri keterangan/kategori/metode, kanan nominal/tanggal, menu tindakan titik tiga. Tetap offline dan tanpa scroll horizontal."
+  }
+}

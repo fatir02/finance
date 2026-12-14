@@ -1,0 +1,72 @@
+# TirFinance — Android offline
+
+Versi saat ini: **3.2.0** · Android 7.0+ · tanpa login atau server.
+
+Aplikasi pencatat uang langsung di HP: **tanpa login, Render, alamat layanan, atau server**. UI lokal Capacitor 8 menggunakan Tabler MIT. Data tersimpan di IndexedDB privat aplikasi; bukan data contoh dan bukan fallback ke memori.
+
+## Pakai di HP
+
+Pasang APK offline versi 3.2 sebagai pembaruan aplikasi yang sama (`id.tirfinance.app`, versionCode 3), lalu langsung catat transaksi. Dashboard, kategori, anggaran, rekap bulanan dan insight hemat/boros bekerja offline. Navigasi bawah dan baris transaksi ringkas tidak memerlukan geser ke samping.
+
+## Fitur
+
+- Dashboard berwarna: saldo biru, pemasukan hijau, pengeluaran merah, surplus/defisit ungu.
+- Tambah, edit, dan hapus transaksi; menu titik tiga pada tiap baris transaksi.
+- Filter history berdasarkan bulan, kategori, jenis, dan pencarian keterangan.
+- Anggaran bulanan dengan status aman, mendekati batas, atau melewati batas.
+- Rekap bulanan, saldo awal/akhir, dan perbandingan lebih hemat atau boros.
+- Ekspor CSV hasil filter, cadangan semua data ke JSON, dan pemulihan tanpa duplikasi.
+- Tema terang/gelap; tampilan HP diuji pada lebar 320–430 piksel.
+
+History dari situs lama diimpor sekali melalui **Pengaturan → Impor history / pulihkan cadangan**. Pilih file JSON hasil ekspor. Transaksi dicocokkan dengan ID, sehingga impor ulang tidak menggandakan data. Transaksi yang ID-nya sudah ada tidak ditimpa. Semua isi file divalidasi sebelum penulisan, dan impor dijalankan atomik.
+
+## Cadangkan sebelum ganti HP
+
+Di Pengaturan, pilih **Cadangkan semua data**, lalu simpan file JSON di tempat pribadi. Cadangan mencakup seluruh bulan dan anggaran. Di HP baru, pasang aplikasi dan impor file itu. File berisi informasi keuangan, jadi jangan dimasukkan ke repository publik.
+
+Data tidak tersinkron otomatis antar-HP. Menghapus data aplikasi atau uninstall akan menghapus catatan lokal; ekspor cadangan terlebih dahulu. Pembaruan APK dengan appId/signing key yang sama mempertahankan data aplikasi.
+
+## Rekap dan perbandingan bulanan
+
+Zona Asia/Jakarta. Rekap dihitung dari transaksi asli, termasuk saldo awal/akhir dan bulan kosong. Koreksi transaksi lama memperbarui rekap setelahnya. Awal bulan membandingkan dua bulan penuh yang telah selesai; tampil lebih hemat/boros/sama, selisih rupiah, persentase jika basis tidak nol, dan kategori terbesar yang berubah. Catatan yang belum cukup tidak diberi kesimpulan. Ini ringkasan in-app, bukan notifikasi terjadwal ketika aplikasi tertutup.
+
+Pergantian bulan tidak menghapus history. Pemasukan dan pengeluaran bulan baru dimulai dari nol sampai ada transaksi baru; saldo akhir bulan sebelumnya diteruskan menjadi saldo awal. Periode diperbarui saat aplikasi dibuka atau sedang aktif.
+
+## Build dan pratinjau
+
+Diperlukan Node.js 22+, JDK 21, Android SDK platform 36 dan build tools. Minimum Android 7/API 24, target API 36. Set JAVA_HOME, ANDROID_HOME, dan android/local.properties sesuai komputer.
+
+```
+npm ci
+npm run build:apk
+```
+
+Hasil: `android/app/build/outputs/apk/debug/app-debug.apk`. Build debug untuk uji internal. Distribusi produksi memerlukan signing key pemilik dan pengujian perangkat. Jangan commit keystore.
+
+Pratinjau browser tanpa database/server akun:
+
+```
+npm start
+```
+
+Browser hanya menyajikan aset lokal. Data pratinjau tersimpan di profil browser tersebut, terpisah dari HP.
+
+## Tes
+
+- `npm test`: unit perhitungan lalu tes offline melalui browser.
+- `npm run test:offline` / `npm run test:mobile`: langsung membuka dashboard tanpa akun/API, CRUD saat browser offline, persistensi setelah reload, anggaran, cadangan/pemulihan profil baru, deduplikasi, penolakan impor invalid, kategori dan tanpa scroll horizontal di 320/360/390/430 px.
+- `npm run vendor`: salin aset lokal Tabler/Chart.js beserta lisensinya.
+
+Tes browser memakai Edge lokal atau Playwright Chromium. Ini belum membuktikan runtime Android/Keystore di perangkat nyata; emulator lokal belum dapat boot karena system image tidak lengkap. Kode Android berhasil dikompilasi menjadi APK.
+
+Hasil verifikasi versi 3.2: 4 tes unit perhitungan dan suite browser offline lulus; build Android `assembleDebug` berhasil. Tes mencakup CRUD tanpa jaringan, data bertahan setelah reload, impor atomik, deduplikasi, pemulihan cadangan ke profil baru, filter, menu edit/hapus, dan kontras teks kartu pada tema terang/gelap.
+
+## Privasi dan publikasi repository
+
+Repository ini berisi kode, aset UI berlisensi, serta contoh konfigurasi kosong. History pribadi, file cadangan pengguna, `.env`, signing key, dan APK hasil build tidak dimasukkan ke Git. File cadangan lama milik pemilik diberikan secara terpisah dan bukan data bawaan aplikasi.
+
+`vercel.json` menonaktifkan deployment otomatis dari Git untuk repo APK ini. Push kode tidak ditujukan untuk mengganti situs FinanceTracker lama. Tidak ada deployment Render atau perubahan data production dalam pembaruan ini.
+
+## Kode layanan lama
+
+`server.js`, `lib/http.cjs`, `lib/auth.cjs`, `mobile/entry.js` dan tes legacy dipertahankan sebagai referensi pekerjaan sebelumnya; **bukan jalur APK offline**. Entrypoint APK sekarang `mobile/offline-entry.js` dan penyimpanan `mobile/local-store.js`; perhitungan bersama ada di `lib/reports.cjs`. Tidak ada deployment Render atau perubahan MongoDB production yang dilakukan. Snapshot history asli diberikan terpisah kepada pemilik, tidak dibundel ke APK atau source publik.

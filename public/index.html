@@ -1,266 +1,645 @@
-<!DOCTYPE html>
-<html lang="id" class="dark">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FinanceTracker</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <link rel="stylesheet" href="/css/custom.css">
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            primary: { 50: '#eff6ff', 100: '#dbeafe', 200: '#bfdbfe', 300: '#93c5fd', 400: '#60a5fa', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8', 800: '#1e40af', 900: '#1e3a5a' }
-          }
-        }
-      }
-    }
-  </script>
-</head>
-<body class="bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 min-h-screen transition-colors">
-
-  <!-- Navigation Bar -->
-  <nav class="fixed top-0 w-full bg-white/80 dark:bg-gray-800/80 backdrop-blur-lg border-b border-gray-200 dark:border-gray-700 z-40">
-    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-      <div class="flex items-center space-x-2">
-        <span class="text-2xl">💰</span>
-        <span class="font-bold text-xl tracking-tight">FinanceTracker</span>
-      </div>
-      <div class="flex items-center space-x-4">
-        <button id="theme-toggle" class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
-          ☀️
-        </button>
-        <button id="btn-settings" class="p-2 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors">
-          ⚙️
-        </button>
-      </div>
-    </div>
-  </nav>
-
-  <!-- Main Content -->
-  <main class="max-w-7xl mx-auto px-4 pt-24 pb-12 space-y-8">
-
-    <!-- Summary Cards -->
-    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 hover:shadow-xl transition-shadow flex items-center space-x-4 border border-gray-100 dark:border-gray-700">
-        <div class="text-4xl bg-blue-100 dark:bg-blue-900/30 p-3 rounded-full">💳</div>
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#1b4337" />
+    <meta
+      name="description"
+      content="TirFinance — catatan transaksi dan rekap keuangan bulanan pribadi."
+    />
+    <title>TirFinance</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/vendor/tabler.min.css" />
+    <link rel="stylesheet" href="/css/tirfinance.css" />
+    <script defer src="/vendor/chart.umd.js"></script>
+    <script type="module" src="/js/tirfinance.js"></script>
+  </head>
+  <body>
+    <div id="boot" class="boot" role="status">Memuat TirFinance…</div>
+    <section id="auth-screen" class="auth-screen" hidden>
+      <div class="auth-story">
+        <a class="brand" href="/"
+          ><svg
+            class="icon"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.65"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M8 3h8l4 4v14H4V3h4m8 0v5h4M8 12h8M8 16h6" /></svg
+          ><span>tirfinance<span class="brand-dot">.</span></span></a
+        >
         <div>
-          <p class="text-sm text-gray-500 dark:text-gray-400 font-medium">Total Saldo</p>
-          <h2 id="balance-value" class="text-2xl font-bold">Rp 0</h2>
+          <h1>Catatan yang rapi.<br />Keuangan yang jelas.</h1>
+          <p>
+            Pemasukan, pengeluaran, dan rekap bulanan.<br />Dalam satu tempat
+            milikmu.
+          </p>
+          <div class="auth-lines" aria-hidden="true">
+            <span>Catat transaksi</span><span>Lihat arus kas</span
+            ><span>Tinjau setiap bulan</span>
+          </div>
         </div>
+        <small>TirFinance · Keuangan pribadi</small>
       </div>
-      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 hover:shadow-xl transition-shadow flex items-center space-x-4 border border-green-100 dark:border-green-900/30">
-        <div class="text-4xl bg-green-100 dark:bg-green-900/30 p-3 rounded-full text-green-500">📈</div>
-        <div>
-          <p class="text-sm text-gray-500 dark:text-gray-400 font-medium">Pemasukan Bulan Ini</p>
-          <h2 id="income-value" class="text-2xl font-bold text-green-500">Rp 0</h2>
-        </div>
-      </div>
-      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 hover:shadow-xl transition-shadow flex items-center space-x-4 border border-red-100 dark:border-red-900/30">
-        <div class="text-4xl bg-red-100 dark:bg-red-900/30 p-3 rounded-full text-red-500">📉</div>
-        <div>
-          <p class="text-sm text-gray-500 dark:text-gray-400 font-medium">Pengeluaran Bulan Ini</p>
-          <h2 id="expense-value" class="text-2xl font-bold text-red-500">Rp 0</h2>
-        </div>
-      </div>
-    </section>
-
-    <!-- Budget Alert Bar -->
-    <section id="budget-bar-container" class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 border border-gray-100 dark:border-gray-700 hidden">
-      <div class="flex justify-between items-center mb-2">
-        <span class="font-medium">Status Anggaran</span>
-        <span id="budget-text" class="text-sm text-gray-500 dark:text-gray-400">Anggaran Bulanan: Rp 0 / Rp 0</span>
-      </div>
-      <div class="w-full h-3 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-        <div id="budget-bar" class="h-full bg-green-500 rounded-full w-0"></div>
-      </div>
-    </section>
-
-    <!-- Quick Action Presets -->
-    <section class="space-y-3">
-      <h3 class="text-lg font-bold flex items-center">⚡ Quick Action</h3>
-      <div id="presets-container" class="flex flex-wrap gap-2">
-        <!-- Rendered by JS -->
-      </div>
-    </section>
-
-    <!-- Transaction Form & Charts -->
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-      
-      <!-- Form -->
-      <div class="lg:col-span-1 bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 border border-gray-100 dark:border-gray-700">
-        <h3 class="text-xl font-bold mb-6">➕ Tambah Transaksi</h3>
-        <form id="transaction-form" class="space-y-4">
-          <input type="hidden" id="input-edit-id">
-          
-          <div>
-            <label class="block text-sm font-medium mb-1">Jenis</label>
-            <select id="input-type" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2.5 focus:ring-2 focus:ring-blue-500 outline-none">
-              <option value="expense">Pengeluaran</option>
-              <option value="income">Pemasukan</option>
-            </select>
+      <div class="auth-main">
+        <form id="auth-form" class="auth-form">
+          <h2 id="auth-title">Masuk ke TirFinance</h2>
+          <p id="auth-description" class="text-secondary">
+            Lanjutkan catatan keuanganmu.
+          </p>
+          <div id="name-field" hidden>
+            <label class="form-label" for="auth-name">Nama</label
+            ><input
+              id="auth-name"
+              class="form-control"
+              autocomplete="name"
+              maxlength="60"
+            />
           </div>
-
-          <div>
-            <label class="block text-sm font-medium mb-1">Tanggal</label>
-            <input type="datetime-local" id="input-date" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2.5 focus:ring-2 focus:ring-blue-500 outline-none" required>
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium mb-1">Kategori</label>
-            <select id="input-category" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2.5 focus:ring-2 focus:ring-blue-500 outline-none">
-              <!-- Populated by JS -->
-            </select>
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium mb-1">Nominal</label>
-            <div class="relative">
-              <span class="absolute left-3 top-2.5 text-gray-500">Rp</span>
-              <input type="text" id="input-amount" placeholder="0" class="w-full pl-10 rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2.5 focus:ring-2 focus:ring-blue-500 outline-none font-bold" required>
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium mb-1">Metode Pembayaran</label>
-            <select id="input-payment" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2.5 focus:ring-2 focus:ring-blue-500 outline-none">
-              <option value="Cash">Cash</option>
-              <option value="Transfer Bank">Transfer Bank</option>
-              <option value="E-Wallet">E-Wallet</option>
-              <option value="Kartu Kredit">Kartu Kredit</option>
-            </select>
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium mb-1">Deskripsi</label>
-            <input type="text" id="input-description" placeholder="Contoh: Makan siang di warteg" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2.5 focus:ring-2 focus:ring-blue-500 outline-none" required>
-          </div>
-
-          <div class="pt-4 flex gap-3">
-            <button type="submit" id="btn-submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-lg transition-colors">
-              💾 Simpan Transaksi
+          <label class="form-label" for="auth-email">Email</label
+          ><input
+            id="auth-email"
+            class="form-control"
+            type="email"
+            autocomplete="email"
+            required
+            maxlength="254"
+          /><label class="form-label" for="auth-password">Kata sandi</label
+          ><input
+            id="auth-password"
+            class="form-control"
+            type="password"
+            autocomplete="current-password"
+            required
+            minlength="10"
+            maxlength="128"
+          /><small id="password-hint" class="text-secondary" hidden
+            >Gunakan minimal 10 karakter.</small
+          >
+          <p id="auth-error" class="error-text" role="alert"></p>
+          <button id="auth-submit" class="btn btn-primary w-100" type="submit">
+            Masuk
+          </button>
+          <p class="auth-switch">
+            <span id="auth-switch-label">Belum punya akun?</span>
+            <button id="auth-switch" class="link-button" type="button">
+              Buat akun
             </button>
-            <button type="button" id="btn-cancel-edit" class="hidden px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-lg transition-colors">
-              ❌ Batal Edit
-            </button>
-          </div>
+          </p>
+          <small class="text-secondary"
+            >Setiap akun memiliki transaksi dan anggarannya sendiri.</small
+          >
         </form>
       </div>
-
-      <!-- Charts -->
-      <div class="lg:col-span-2 space-y-8">
-        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 border border-gray-100 dark:border-gray-700">
-          <h3 class="text-lg font-bold mb-4">📊 Pengeluaran per Kategori</h3>
-          <div class="chart-container">
-            <canvas id="pieChart"></canvas>
-          </div>
-        </div>
-        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 border border-gray-100 dark:border-gray-700">
-          <h3 class="text-lg font-bold mb-4">📈 Trend Bulanan</h3>
-          <div class="chart-container">
-            <canvas id="barChart"></canvas>
-          </div>
-        </div>
-      </div>
     </section>
-
-    <!-- Transaction History -->
-    <section class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 border border-gray-100 dark:border-gray-700">
-      <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-        <h3 class="text-xl font-bold">📋 Riwayat Transaksi</h3>
-        
-        <div class="flex flex-wrap gap-3">
-          <input type="date" id="filter-start" class="rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-          <span class="py-2 text-sm">-</span>
-          <input type="date" id="filter-end" class="rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-          
-          <select id="filter-category" class="rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-            <option value="">Semua Kategori</option>
-          </select>
-          
-          <select id="filter-type" class="rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-            <option value="">Semua Jenis</option>
-            <option value="income">Pemasukan</option>
-            <option value="expense">Pengeluaran</option>
-          </select>
-          
-          <button id="btn-filter" class="bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 px-4 py-2 rounded-lg text-sm font-medium transition-colors">
-            🔍 Filter
-          </button>
-          
-          <button id="btn-export-csv" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
-            📥 Export CSV
-          </button>
+    <div id="application" hidden>
+      <aside id="sidebar" class="sidebar">
+        <a class="brand" href="#dashboard"
+          ><svg
+            class="icon"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.65"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M8 3h8l4 4v14H4V3h4m8 0v5h4M8 12h8M8 16h6" /></svg
+          ><span>tirfinance<span class="brand-dot">.</span></span></a
+        ><button
+          class="btn btn-ghost-secondary mobile-close"
+          id="close-menu"
+          aria-label="Tutup navigasi"
+        >
+          Tutup
+        </button>
+        <nav aria-label="Navigasi utama">
+          <a href="#dashboard" data-nav="dashboard"
+            ><svg
+              class="icon"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" /></svg
+            ><span>Dashboard</span></a
+          ><a href="#transactions" data-nav="transactions"
+            ><svg
+              class="icon"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 7h16M4 12h16M4 17h10" /></svg
+            ><span>Transaksi</span></a
+          ><a href="#reports" data-nav="reports"
+            ><svg
+              class="icon"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M8 3h8l4 4v14H4V3h4m8 0v5h4M8 12h8M8 16h6" /></svg
+            ><span>Rekap bulanan</span></a
+          ><a href="#settings" data-nav="settings"
+            ><svg
+              class="icon"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 7h16M4 17h16M8 4v6M16 14v6" /></svg
+            ><span>Pengaturan</span></a
+          >
+        </nav>
+        <div class="sidebar-note">
+          <strong>Setiap bulan, lebih jelas.</strong>
+          <p>Rekap tersusun otomatis dari transaksi yang kamu catat.</p>
         </div>
-      </div>
-
-      <div id="transactions-container" class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700 transition-opacity duration-300">
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="bg-gray-100 dark:bg-gray-900/50">
-              <th class="px-4 py-3 text-sm font-semibold">Tanggal</th>
-              <th class="px-4 py-3 text-sm font-semibold">Jenis</th>
-              <th class="px-4 py-3 text-sm font-semibold">Kategori</th>
-              <th class="px-4 py-3 text-sm font-semibold">Nominal</th>
-              <th class="px-4 py-3 text-sm font-semibold">Deskripsi</th>
-              <th class="px-4 py-3 text-sm font-semibold">Metode</th>
-              <th class="px-4 py-3 text-sm font-semibold">Aksi</th>
-            </tr>
-          </thead>
-          <tbody id="transactions-tbody">
-            <!-- Rows rendered by JS -->
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- Settings Modal -->
-  <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
-    <div class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
-    <div class="relative bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md p-6 border border-gray-200 dark:border-gray-700">
-      <h3 class="text-xl font-bold mb-6">⚙️ Pengaturan</h3>
-      
-      <div class="space-y-6">
-        <div>
-          <label class="block text-sm font-medium mb-1">Google Sheets Webhook (Opsional)</label>
-          <p class="text-xs text-gray-500 mb-2">URL Webhook untuk auto-sync data ke Google Sheets.</p>
-          <input type="url" id="input-webhook-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2.5 focus:ring-2 focus:ring-blue-500 outline-none mb-2">
-          <button id="btn-save-webhook" class="w-full bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 px-4 py-2 rounded-lg text-sm font-medium transition-colors">Simpan Webhook</button>
-        </div>
-
-        <div class="border-t dark:border-gray-700 pt-6">
-          <label class="block text-sm font-medium mb-1">Batas Anggaran Bulanan</label>
-          <div class="relative mb-2">
-            <span class="absolute left-3 top-2.5 text-gray-500">Rp</span>
-            <input type="text" id="input-budget-limit" placeholder="0" class="w-full pl-10 rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2.5 focus:ring-2 focus:ring-blue-500 outline-none">
+        <div class="sidebar-account">
+          <div id="avatar" class="avatar">T</div>
+          <div class="account-copy">
+            <strong id="account-name"></strong><small>Akun pribadi</small>
           </div>
-          <button id="btn-save-budget" class="w-full bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 px-4 py-2 rounded-lg text-sm font-medium transition-colors">Simpan Anggaran</button>
+          <button
+            id="logout"
+            class="icon-button"
+            aria-label="Keluar dari akun"
+            title="Keluar"
+          >
+            <svg
+              class="icon"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 4H4v16h5m5-13 5 5-5 5m-5-5h10" />
+            </svg>
+          </button>
         </div>
-
-        <div class="border-t dark:border-gray-700 pt-6">
-          <label class="block text-sm font-medium mb-1">🤖 Telegram Bot Token</label>
-          <p class="text-xs text-gray-500 mb-2">Token dari @BotFather untuk menghubungkan Telegram Bot.</p>
-          <input type="text" id="input-telegram-token" placeholder="123456789:ABCdefGHIjklMNO..." class="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 p-2.5 focus:ring-2 focus:ring-blue-500 outline-none mb-2 font-mono text-sm">
-          <button id="btn-save-telegram" class="w-full bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">💾 Simpan & Aktifkan Bot</button>
-        </div>
+      </aside>
+      <button
+        id="menu-backdrop"
+        class="menu-backdrop"
+        aria-label="Tutup navigasi"
+        hidden
+      ></button>
+      <div class="workspace">
+        <header class="topbar">
+          <div>
+            <button
+              id="open-menu"
+              class="icon-button mobile-menu"
+              aria-label="Buka navigasi"
+            >
+              <svg
+                class="icon"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg></button
+            ><span class="text-secondary">Ruang pribadi</span
+            ><span class="topbar-divider">/</span
+            ><span id="route-label">Dashboard</span>
+          </div>
+          <div>
+            <span class="timezone">Waktu Jakarta · IDR</span
+            ><button
+              id="theme-toggle"
+              class="icon-button"
+              aria-label="Ganti tema gelap atau terang"
+              title="Ganti tema"
+            >
+              <svg
+                class="icon"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.65"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20 15.5A9 9 0 0 1 8.5 4 9 9 0 1 0 20 15.5Z" />
+              </svg>
+            </button>
+          </div>
+        </header>
+        <main id="main" tabindex="-1">
+          <div class="page-heading">
+            <div>
+              <h1 id="page-title">Dashboard</h1>
+              <p id="page-description">
+                Lihat ke mana uangmu bergerak bulan ini.
+              </p>
+            </div>
+            <div class="page-actions">
+              <label id="period-control"
+                ><span class="visually-hidden">Pilih bulan</span
+                ><input
+                  type="month"
+                  id="period"
+                  class="form-control"
+                  min="1900-01"
+                  max="2200-12"
+                  required /></label
+              ><button id="add-transaction" class="btn btn-primary">
+                <svg
+                  class="icon"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 5v14M5 12h14" /></svg
+                >Tambah transaksi
+              </button>
+            </div>
+          </div>
+          <div id="data-error" class="alert alert-danger" role="alert" hidden>
+            <span id="data-error-text"></span
+            ><button id="retry" class="btn btn-sm btn-outline-danger">
+              Coba lagi
+            </button>
+          </div>
+          <div id="loading" class="loading-line" role="status" hidden>
+            Memuat catatan keuangan…
+          </div>
+          <section id="view-dashboard" class="view" aria-label="Dashboard">
+            <div class="summary-strip">
+              <div>
+                <span class="metric-label">Saldo akhir bulan</span
+                ><strong id="closing-balance">—</strong
+                ><small id="opening-balance">Saldo awal —</small>
+              </div>
+              <div>
+                <span class="metric-label">Pemasukan</span
+                ><strong id="income" class="amount-income">—</strong
+                ><small id="income-count">—</small>
+              </div>
+              <div>
+                <span class="metric-label">Pengeluaran</span
+                ><strong id="expense" class="amount-expense">—</strong
+                ><small id="expense-count">—</small>
+              </div>
+              <div>
+                <span class="metric-label">Surplus / defisit</span
+                ><strong id="net">—</strong><small id="savings-rate">—</small>
+              </div>
+            </div>
+            <div class="dashboard-grid">
+              <section class="card cashflow">
+                <div class="section-heading">
+                  <div>
+                    <h2>Arus kas</h2>
+                    <p>Enam bulan sampai periode terpilih</p>
+                  </div>
+                  <div class="chart-legend">
+                    <span><i class="income-dot"></i>Masuk</span
+                    ><span><i class="expense-dot"></i>Keluar</span>
+                  </div>
+                </div>
+                <div class="chart-box">
+                  <canvas
+                    id="cashflow-chart"
+                    role="img"
+                    aria-label="Grafik pemasukan dan pengeluaran enam bulan. Rincian angka tersedia di halaman Rekap bulanan."
+                  ></canvas>
+                </div>
+                <p id="chart-note" class="chart-note"></p>
+              </section>
+              <section class="card budget-panel">
+                <div class="section-heading">
+                  <h2>Anggaran</h2>
+                  <button class="link-button" id="edit-budget">Atur</button>
+                </div>
+                <div id="budget-content"></div>
+                <hr />
+                <h3>Pengeluaran terbesar</h3>
+                <div id="category-list"></div>
+              </section>
+            </div>
+            <section class="card recent-section">
+              <div class="section-heading">
+                <div>
+                  <h2>Transaksi terbaru</h2>
+                  <p id="recent-caption">Catatan pada bulan terpilih</p>
+                </div>
+                <a href="#transactions" class="text-link">Lihat semua</a>
+              </div>
+              <div id="recent-table"></div>
+            </section>
+            <p class="quiet-note">
+              Rekap diperbarui dari transaksi. Saldo akhir diteruskan sebagai
+              saldo awal bulan berikutnya.
+            </p>
+          </section>
+          <section id="view-transactions" class="view" hidden>
+            <div class="card">
+              <div class="transactions-toolbar">
+                <label class="search-field"
+                  ><span class="visually-hidden">Cari transaksi</span
+                  ><input
+                    class="form-control"
+                    type="search"
+                    id="search"
+                    placeholder="Cari keterangan transaksi…"
+                    maxlength="200" /></label
+                ><label
+                  ><span class="visually-hidden">Jenis transaksi</span
+                  ><select class="form-select" id="type-filter">
+                    <option value="">Semua jenis</option>
+                    <option value="income">Pemasukan</option>
+                    <option value="expense">Pengeluaran</option>
+                  </select></label
+                ><button
+                  class="btn btn-outline-secondary"
+                  id="export-transactions"
+                >
+                  <svg
+                    class="icon"
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.65"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5" /></svg
+                  >Ekspor CSV
+                </button>
+              </div>
+              <div id="transaction-table"></div>
+              <div class="table-footer" id="transaction-count"></div>
+            </div>
+          </section>
+          <section id="view-reports" class="view" hidden>
+            <div class="report-toolbar">
+              <label for="report-year">Tahun</label
+              ><input
+                id="report-year"
+                type="number"
+                min="1900"
+                max="2200"
+                class="form-control"
+              /><button id="export-report" class="btn btn-outline-secondary">
+                <svg
+                  class="icon"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.65"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5" /></svg
+                >Ekspor rekap
+              </button>
+            </div>
+            <div class="report-summary">
+              <div>
+                <span>Pemasukan setahun</span
+                ><strong id="year-income">—</strong>
+              </div>
+              <div>
+                <span>Pengeluaran setahun</span
+                ><strong id="year-expense">—</strong>
+              </div>
+              <div>
+                <span>Surplus / defisit setahun</span
+                ><strong id="year-net">—</strong>
+              </div>
+            </div>
+            <div class="card">
+              <div class="section-heading">
+                <div>
+                  <h2>Riwayat bulanan</h2>
+                  <p>Saldo awal, aktivitas bulan tersebut, dan saldo akhir</p>
+                </div>
+                <span class="status-tag">Dihitung otomatis</span>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-vcenter report-table">
+                  <thead>
+                    <tr>
+                      <th>Bulan</th>
+                      <th>Status</th>
+                      <th class="text-end">Saldo awal</th>
+                      <th class="text-end">Pemasukan</th>
+                      <th class="text-end">Pengeluaran</th>
+                      <th class="text-end">Saldo akhir</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="report-body"></tbody>
+                </table>
+              </div>
+            </div>
+            <p class="quiet-note">
+              Periode mengikuti Asia/Jakarta. Koreksi transaksi lama akan
+              memperbarui rekap dan saldo bulan berikutnya. Bulan tanpa
+              transaksi tetap ditampilkan.
+            </p>
+          </section>
+          <section id="view-settings" class="view" hidden>
+            <div class="settings-grid">
+              <section class="card settings-card">
+                <h2>Anggaran bulanan</h2>
+                <p class="text-secondary">
+                  Atur batas pengeluaran untuk bulan yang dipilih. Anggaran
+                  bulan lain tetap tersimpan.
+                </p>
+                <form id="budget-form">
+                  <label for="budget-input" class="form-label"
+                    >Batas pengeluaran (Rp)</label
+                  ><input
+                    id="budget-input"
+                    type="number"
+                    min="0"
+                    max="1000000000000"
+                    step="1"
+                    required
+                    class="form-control"
+                  /><small class="text-secondary"
+                    >Isi 0 untuk menonaktifkan anggaran bulan ini.</small
+                  ><button type="submit" class="btn btn-primary mt-4">
+                    Simpan anggaran
+                  </button>
+                </form>
+              </section>
+              <section class="card settings-card">
+                <h2>Akunmu</h2>
+                <dl>
+                  <dt>Nama</dt>
+                  <dd id="settings-name"></dd>
+                  <dt>Email</dt>
+                  <dd id="settings-email"></dd>
+                </dl>
+                <h3>Tentang rekap</h3>
+                <p class="text-secondary">
+                  Rekap tersedia otomatis setiap bulan. Tidak perlu menutup buku
+                  atau menghapus transaksi ketika bulan berganti.
+                </p>
+                <p class="text-secondary">
+                  Tampilan menggunakan komponen
+                  <a
+                    href="https://github.com/tabler/tabler"
+                    target="_blank"
+                    rel="noreferrer"
+                    >Tabler</a
+                  >, berlisensi MIT.
+                </p>
+              </section>
+            </div>
+          </section>
+        </main>
+        <footer class="workspace-footer">
+          <span>TirFinance</span><span>Catatan milikmu. Bulan demi bulan.</span>
+        </footer>
       </div>
-
-      <button id="btn-close-settings" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 dark:hover:text-gray-200">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-      </button>
     </div>
-  </div>
-
-  <!-- Footer -->
-  <footer class="text-center py-8 text-sm text-gray-500 dark:text-gray-400">
-    <p>💰 FinanceTracker v1.0 — Kelola keuanganmu dengan cerdas</p>
-  </footer>
-
-  <script type="module" src="/js/app.js"></script>
-</body>
+    <dialog id="transaction-dialog" class="transaction-dialog">
+      <form id="transaction-form">
+        <div class="dialog-heading">
+          <h2 id="transaction-title">Tambah transaksi</h2>
+          <button
+            type="button"
+            id="close-transaction"
+            class="icon-button"
+            aria-label="Tutup formulir"
+          >
+            ×
+          </button>
+        </div>
+        <input type="hidden" id="transaction-id" />
+        <div class="form-row">
+          <label
+            >Jenis<select id="tx-type" class="form-select" required>
+              <option value="expense">Pengeluaran</option>
+              <option value="income">Pemasukan</option>
+            </select></label
+          ><label
+            >Tanggal<input
+              id="tx-date"
+              class="form-control"
+              type="date"
+              required
+              min="1900-01-01"
+              max="2200-12-31"
+          /></label>
+        </div>
+        <label for="tx-amount" class="form-label">Nominal (Rp)</label
+        ><input
+          id="tx-amount"
+          class="form-control amount-input"
+          type="number"
+          min="1"
+          max="1000000000000"
+          step="1"
+          placeholder="0"
+          required
+        /><label for="tx-description" class="form-label">Keterangan</label
+        ><input
+          id="tx-description"
+          class="form-control"
+          placeholder="Contoh: Belanja mingguan"
+          required
+          maxlength="200"
+        />
+        <div class="form-row">
+          <label
+            >Kategori<select
+              id="tx-category"
+              class="form-select"
+              required
+            ></select></label
+          ><label
+            >Metode<select id="tx-payment" class="form-select">
+              <option>Cash</option>
+              <option>Transfer Bank</option>
+              <option>E-Wallet</option>
+              <option>Kartu Kredit</option>
+            </select></label
+          >
+        </div>
+        <p id="transaction-error" class="error-text" role="alert"></p>
+        <div class="dialog-actions">
+          <button
+            id="cancel-transaction"
+            type="button"
+            class="btn btn-outline-secondary"
+          >
+            Batal</button
+          ><button type="submit" class="btn btn-primary">
+            Simpan transaksi
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <div id="notification" class="notification" role="status" hidden></div>
+  </body>
 </html>

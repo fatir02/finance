@@ -1,0 +1,7 @@
+{
+  "appId": "id.tirfinance.app",
+  "appName": "TirFinance",
+  "webDir": "mobile-dist",
+  "android": { "allowMixedContent": false, "backgroundColor": "#f5f7f6" },
+  "server": { "androidScheme": "https" }
+}
