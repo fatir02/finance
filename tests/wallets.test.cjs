@@ -1,0 +1,20 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {summarize}=require('../lib/reports.cjs');
+test('saldo kartu, perpindahan, saldo berjalan dan batas periode konsisten',async()=>{
+ const {walletBalance,walletHistory,walletSummary,openingEntries,validateWallet}=await import('../mobile/wallet-ledger.js');
+ const a={id:'a',name:'Bank',kind:'bank',color:'blue',openingBalance:1000000,openingDate:'2026-11-01'};
+ const b={...a,id:'b',openingBalance:0};
+ const tx=[{id:'1',walletId:'a',date:'2026-11-02',type:'expense',amount:25000},{id:'2',walletId:'a',date:'2026-12-01',type:'income',amount:100000}];
+ const transfers=[{id:'t',fromWalletId:'a',toWalletId:'b',date:'2026-11-03',amount:200000}];
+ assert.equal(walletBalance(a,tx,transfers,'2026-11-30'),775000);
+ assert.equal(walletBalance(a,tx,transfers)+walletBalance(b,tx,transfers),1075000);
+ assert.deepEqual(walletHistory(a,tx,transfers,[a,b]).map(t=>t.balanceAfter),[875000,775000,975000,1000000]);
+ assert.equal(walletSummary(a,tx,transfers,'2026-11').expense,25000);
+ const report=summarize(tx,'2026-11',openingEntries([a,b]));
+ assert.equal(report.expense,25000);assert.equal(report.closingBalance,975000);
+ assert.equal(summarize(tx,'2026-12',openingEntries([a,b])).openingBalance,975000);
+ assert.throws(()=>validateWallet({...a,openingDate:'2026-02-30'}));
+ assert.throws(()=>validateWallet({...a,openingBalance:1.5}));
+ assert.equal(walletBalance({...a,openingBalance:-100},[],[]),-100);
+});

@@ -62,6 +62,7 @@ const routes = {
   reports: ["Rekap bulanan", "Tinjau perjalanan keuanganmu, bulan demi bulan."],
   settings: ["Pengaturan", "Atur anggaran dan lihat informasi akunmu."],
 };
+if(document.getElementById("view-cards"))routes.cards=["Kartu & dompet","Saldo dan riwayat setiap sumber dana."];
 function setTheme(dark) {
   document.documentElement.dataset.bsTheme = dark ? "dark" : "light";
   try {
@@ -237,7 +238,7 @@ async function refresh() {
   $("data-error").hidden = true;
   $("view-" + view).hidden = true;
   try {
-    if (view === "reports") {
+    if(view==="cards"){await window.TirFinanceWallets.refresh(period);if(id!==loadId)return;} else if (view === "reports") {
       const result = await api(
         "/reports/monthly?year=" + encodeURIComponent($("report-year").value),
       );
@@ -283,7 +284,7 @@ function renderDashboard() {
         ? "warning"
         : "safe";
   $("closing-balance").textContent = rp(s.closingBalance);
-  $("opening-balance").textContent = "Saldo awal " + rp(s.openingBalance);
+  $("opening-balance").textContent = "Saldo awal " + rp(s.openingBalance)+(s.balanceAdjustments?" · Saldo awal kartu "+rp(s.balanceAdjustments):"");
   $("income").textContent = rp(s.income);
   $("expense").textContent = rp(s.expense);
   $("net").textContent = rp(s.net);
@@ -444,7 +445,7 @@ function emptyState(filtered = false) {
 }
 function transactionTable(rows, actions = true) {
   if (!rows.length) return emptyState(actions && transactions.length > 0);
-  return `<div class="table-responsive"><table class="table table-vcenter"><thead><tr><th>Transaksi</th><th>Kategori</th><th>Tanggal</th><th class="text-end">Nominal</th>${actions ? '<th><span class="visually-hidden">Tindakan</span></th>' : ""}</tr></thead><tbody>${rows.map((t) => `<tr data-category="${esc(t.category)}" data-type="${esc(t.type)}"><td><div class="transaction-name"><span class="tx-title">${esc(t.description)}</span><small class="tx-payment">${esc(t.paymentMethod)}${actions ? "" : " · " + dateName(t.date)}</small><span class="mobile-tx-category category-tag">${esc({ food: "Makanan", transport: "Transportasi", shopping: "Belanja", bills: "Tagihan", entertainment: "Hiburan", health: "Kesehatan", education: "Pendidikan", salary: "Gaji" }[t.category] || getCategoryById(t.category).name)}</span><span class="mobile-tx-payment">${esc(t.paymentMethod)}</span></div></td><td><span class="category-tag">${esc(getCategoryById(t.category).name)}</span></td><td class="text-nowrap">${dateName(t.date)}</td><td class="amount text-end ${t.type === "income" ? "amount-income" : "amount-expense"}">${t.type === "income" ? "+" : "−"} ${rp(t.amount)}</td>${actions ? `<td><button class="tx-options" data-options="${esc(t.id)}" aria-haspopup="dialog" aria-label="Pilihan transaksi ${esc(t.description)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button></td>` : ""}</tr>`).join("")}</tbody></table></div>`;
+  return `<div class="table-responsive"><table class="table table-vcenter"><thead><tr><th>Transaksi</th><th>Kategori</th><th>Tanggal</th><th class="text-end">Nominal</th>${actions ? '<th><span class="visually-hidden">Tindakan</span></th>' : ""}</tr></thead><tbody>${rows.map((t) => `<tr data-category="${esc(t.category)}" data-type="${esc(t.type)}"><td><div class="transaction-name"><span class="tx-title">${esc(t.description)}</span><small class="tx-payment">${esc(t.walletName||t.paymentMethod)}${actions ? "" : " · " + dateName(t.date)}</small><span class="mobile-tx-category category-tag">${esc({ food: "Makanan", transport: "Transportasi", shopping: "Belanja", bills: "Tagihan", entertainment: "Hiburan", health: "Kesehatan", education: "Pendidikan", salary: "Gaji" }[t.category] || getCategoryById(t.category).name)}</span><span class="mobile-tx-payment">${esc(t.walletName||t.paymentMethod)}</span></div></td><td><span class="category-tag">${esc(getCategoryById(t.category).name)}</span></td><td class="text-nowrap">${dateName(t.date)}</td><td class="amount text-end ${t.type === "income" ? "amount-income" : "amount-expense"}">${t.type === "income" ? "+" : "−"} ${rp(t.amount)}</td>${actions ? `<td><button class="tx-options" data-options="${esc(t.id)}" aria-haspopup="dialog" aria-label="Pilihan transaksi ${esc(t.description)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button></td>` : ""}</tr>`).join("")}</tbody></table></div>`;
 }
 // Filter kategori berlaku pada tampilan, jumlah transaksi, dan ekspor sekaligus.
 const filterLabel = document.createElement("label");
@@ -579,7 +580,7 @@ $("tx-description").addEventListener("change", () => {
       $("tx-category").value = suggested;
   }
 });
-function openTransaction(transaction) {
+async function openTransaction(transaction) {
   $("transaction-form").reset();
   $("transaction-id").value = transaction?.id || "";
   $("transaction-title").textContent = transaction
@@ -595,8 +596,10 @@ function openTransaction(transaction) {
   $("tx-amount").value = transaction?.amount || "";
   $("tx-description").value = transaction?.description || "";
   $("tx-payment").value = transaction?.paymentMethod || "Cash";
+  if(window.TirFinanceWallets)await window.TirFinanceWallets.fillSelect(transaction);
   $("transaction-dialog").showModal();
 }
+window.addEventListener("tirfinance:edit-transaction",event=>openTransaction(event.detail).catch(error=>notify(error.message,true)));
 $("add-transaction").addEventListener("click", () => openTransaction());
 for (const id of ["close-transaction", "cancel-transaction"])
   $(id).addEventListener("click", () => $("transaction-dialog").close());
@@ -612,6 +615,7 @@ $("transaction-form").addEventListener("submit", async (event) => {
     description: $("tx-description").value,
     category: $("tx-category").value,
     paymentMethod: $("tx-payment").value,
+    ...(document.getElementById("tx-wallet")?{walletId:document.getElementById("tx-wallet").value}:{}),
   };
   $("transaction-error").textContent = "";
   try {

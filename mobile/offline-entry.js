@@ -3,8 +3,10 @@ import { App } from "@capacitor/app";
 import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import { localRequest, backup, importBackup } from "./local-store.js";
+import {installWalletUI} from './wallet-ui.js';
 const native = Capacitor.isNativePlatform();
 document.body.classList.add("native-app", "offline-app");
+installWalletUI();
 async function saveFile(filename, content) {
   if (native) {
     const result = await Filesystem.writeFile({

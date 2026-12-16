@@ -9,51 +9,9 @@ const {
   compareExpenses,
   validateTransaction,
 } = reports;
-let opened;
-function database() {
-  if (!opened)
-    opened = new Promise((resolve, reject) => {
-      const request = indexedDB.open("tirfinance-local", 1);
-      request.onupgradeneeded = () => {
-        const db = request.result;
-        db.createObjectStore("transactions", { keyPath: "id" });
-        db.createObjectStore("settings", { keyPath: "key" });
-      };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => {
-        opened = null;
-        reject(
-          new Error(
-            "Penyimpanan HP belum bisa dibuka. Tutup lalu buka kembali aplikasi.",
-          ),
-        );
-      };
-      request.onblocked = () =>
-        reject(new Error("Tutup jendela TirFinance lain lalu buka kembali."));
-    });
-  return opened;
-}
-async function run(stores, mode, action) {
-  const db = await database();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(stores, mode);
-    let result;
-    tx.oncomplete = () => resolve(result);
-    tx.onerror = () =>
-      reject(
-        new Error(
-          "Catatan belum tersimpan. Periksa ruang penyimpanan HP lalu coba lagi.",
-        ),
-      );
-    tx.onabort = () =>
-      reject(
-        new Error("Perubahan dibatalkan. Catatan sebelumnya tetap tersimpan."),
-      );
-    action(tx, (value) => {
-      result = value;
-    });
-  });
-}
+import {run,collect} from './db.js';
+import {walletRequest,ledger} from './wallet-store.js';
+import {openingEntries,walletId,validateWallet} from './wallet-ledger.js';
 const all = () =>
   run(["transactions"], "readonly", (tx, set) => {
     const req = tx.objectStore("transactions").getAll();
@@ -81,6 +39,7 @@ export async function localRequest(raw, options = {}) {
       path = url.pathname,
       method = options.method || "GET",
       body = options.body ? JSON.parse(options.body) : {};
+    if(path.startsWith("/api/wallets")||path.startsWith("/api/transfers"))return await walletRequest(path,method,body,url.searchParams.get("period")||currentPeriod());
     if (path === "/api/auth/me")
       return json({
         id: "local-device",
@@ -114,13 +73,11 @@ export async function localRequest(raw, options = {}) {
     if (path === "/api/transactions" && method === "POST") {
       const data = {
         ...validateTransaction(body),
+        walletId:body.walletId||"cash",
         id: crypto.randomUUID(),
         createdAt: new Date().toISOString(),
       };
-      await run(["transactions"], "readwrite", (tx, set) => {
-        tx.objectStore("transactions").add(data);
-        set(data);
-      });
+      await run(['transactions','wallets'],'readwrite',(tx,set,fail)=>{const req=tx.objectStore('wallets').get(data.walletId);req.onsuccess=()=>{if(!req.result||req.result.archived){fail(new Error('Pilih kartu yang tersedia.'));return;}if(data.date<req.result.openingDate){fail(new Error('Tanggal transaksi lebih awal dari saldo awal kartu.'));return;}tx.objectStore('transactions').add(data);set(data);};});
       return json(data, 201);
     }
     if (
@@ -130,7 +87,7 @@ export async function localRequest(raw, options = {}) {
       const id = decodeURIComponent(path.slice("/api/transactions/".length));
       let found = false;
       const valid = method === "PUT" ? validateTransaction(body) : null;
-      await run(["transactions"], "readwrite", (tx, set) => {
+      await run(["transactions","wallets"], "readwrite", (tx, set,fail) => {
         const store = tx.objectStore("transactions"),
           req = store.get(id);
         req.onsuccess = () => {
@@ -146,10 +103,10 @@ export async function localRequest(raw, options = {}) {
             const data = {
               ...req.result,
               ...valid,
+              walletId:body.walletId||req.result.walletId||"legacy",
               updatedAt: new Date().toISOString(),
             };
-            store.put(data);
-            set(data);
+            const check=tx.objectStore('wallets').get(data.walletId);check.onsuccess=()=>{if(!check.result||check.result.archived){fail(new Error('Kartu tidak ditemukan.'));return;}if(data.date<check.result.openingDate){fail(new Error('Tanggal transaksi lebih awal dari saldo awal kartu.'));return;}store.put(data);set(data);};
           }
         };
       });
@@ -158,9 +115,10 @@ export async function localRequest(raw, options = {}) {
         : json({ error: "Transaksi tidak ditemukan." }, 404);
     }
     const rows = await all();
-    if (path === "/api/transactions")
+    if (path === "/api/transactions"){
+      const walletMap=new Map((await ledger()).wallets.map(w=>[w.id,w.name]));
       return json(
-        rows
+        rows.map(t=>({...t,walletId:walletId(t),walletName:walletMap.get(walletId(t))||"Catatan lama"}))
           .filter((t) => dateKey(t.date).startsWith(period))
           .sort(
             (a, b) =>
@@ -170,14 +128,16 @@ export async function localRequest(raw, options = {}) {
               ),
           ),
       );
+    }
     if (path === "/api/dashboard") {
       const setting = await settings();
+      const balances=openingEntries((await ledger()).wallets);
       return json({
         period,
-        summary: summarize(rows, period),
-        previous: summarize(rows, shiftPeriod(period, -1)),
+        summary: summarize(rows, period,balances),
+        previous: summarize(rows, shiftPeriod(period, -1),balances),
         trend: Array.from({ length: 6 }, (_, i) =>
-          summarize(rows, shiftPeriod(period, i - 5)),
+          summarize(rows, shiftPeriod(period, i - 5),balances),
         ),
         budget: budgetFor(setting, period),
         monthlyInsight: compareExpenses(
@@ -195,7 +155,7 @@ export async function localRequest(raw, options = {}) {
       const setting = await settings();
       return json({
         year,
-        months: monthlyReport(rows, year).map((m) => ({
+        months: monthlyReport(rows, year,new Date(),openingEntries((await ledger()).wallets)).map((m) => ({
           ...m,
           budget: budgetFor(setting, m.period),
         })),
@@ -207,14 +167,16 @@ export async function localRequest(raw, options = {}) {
   }
 }
 export async function backup() {
-  return run(["transactions", "settings"], "readonly", (tx, set) => {
+  return run(["transactions", "settings","wallets","transfers"], "readonly", (tx, set) => {
     const result = {
       format: "tirfinance-backup",
-      version: 1,
+      version: 2,
       createdAt: new Date().toISOString(),
       transactions: [],
+      wallets:[],transfers:[],
       settings: { budgets: {}, budgetLimit: 0 },
     };
+    const walletRequest=tx.objectStore('wallets').getAll(),transfersRequest=tx.objectStore('transfers').getAll();walletRequest.onsuccess=()=>{result.wallets=walletRequest.result;set(result);};transfersRequest.onsuccess=()=>{result.transfers=transfersRequest.result;set(result);};
     const rows = tx.objectStore("transactions").getAll(),
       config = tx.objectStore("settings").get("finance");
     rows.onsuccess = () => {
@@ -228,6 +190,7 @@ export async function backup() {
   });
 }
 export async function importBackup(payload) {
+  if(payload?.format==='tirfinance-backup'&&![1,2].includes(payload.version))throw new Error('Versi cadangan belum didukung.');
   const input = Array.isArray(payload) ? payload : payload?.transactions;
   if (!Array.isArray(input) || input.length > 100000)
     throw new Error("File bukan cadangan transaksi yang didukung.");
@@ -240,6 +203,7 @@ export async function importBackup(payload) {
       const value = validateTransaction({ ...item, date: dateKey(item.date) });
       return {
         ...value,
+        walletId:item.walletId||"legacy",
         id,
         createdAt:
           typeof item.createdAt === "string"
@@ -274,33 +238,18 @@ export async function importBackup(payload) {
   const limit = Number(incoming.budgetLimit || 0);
   if (!Number.isSafeInteger(limit) || limit < 0 || limit > 1e12)
     throw new Error("Anggaran dalam cadangan tidak valid.");
-  return run(["transactions", "settings"], "readwrite", (tx, set) => {
-    const store = tx.objectStore("transactions");
-    let added = 0,
-      skipped = parsed.length - records.length;
-    for (const record of records) {
-      const req = store.get(record.id);
-      req.onsuccess = () => {
-        if (req.result) skipped++;
-        else {
-          store.add(record);
-          added++;
-        }
-        set({ added, skipped, latestPeriod });
-      };
-    }
-    const config = tx.objectStore("settings"),
-      req = config.get("finance");
-    req.onsuccess = () => {
-      const old = req.result?.value;
-      config.put({
-        key: "finance",
-        value: {
-          budgetLimit: old?.budgetLimit ?? limit,
-          budgets: { ...budgets, ...old?.budgets },
-        },
-      });
-    };
-    set({ added, skipped, latestPeriod });
-  });
+  const importedWallets=payload?.wallets||[];const importedTransfers=payload?.transfers||[];
+  if(!Array.isArray(importedWallets)||importedWallets.length>500||!Array.isArray(importedTransfers)||importedTransfers.length>100000)throw new Error('Daftar kartu atau transfer tidak valid.');
+  const validatedWallets=importedWallets.map(w=>{if(typeof w.id!=='string'||!w.id||w.id.length>120)throw new Error('ID kartu tidak valid.');return {...validateWallet(w),id:w.id,archived:!!w.archived};});
+  const validatedTransfers=importedTransfers.map(t=>{const valid=validateTransaction({date:t.date,type:'expense',category:'other',amount:t.amount,description:t.description||'Pindah saldo',paymentMethod:'Transfer Bank'});if(typeof t.id!=='string'||!t.id||t.id.length>120||typeof t.fromWalletId!=='string'||typeof t.toWalletId!=='string'||t.fromWalletId===t.toWalletId)throw new Error('Transfer dalam cadangan tidak valid.');return {id:t.id,fromWalletId:t.fromWalletId,toWalletId:t.toWalletId,amount:valid.amount,date:valid.date,description:valid.description,createdAt:typeof t.createdAt==='string'?t.createdAt:''};});
+  return run(['transactions','settings','wallets','transfers'],'readwrite',(tx,set,fail)=>collect(tx,['transactions','wallets','transfers'],old=>{
+    const walletMap=new Map(old.wallets.map(w=>[w.id,w]));
+    for(const w of validatedWallets){const existing=walletMap.get(w.id);if(!existing||(!existing.updatedAt&&!existing.createdAt&&!existing.openingBalance&&!old.transactions.some(t=>walletId(t)===w.id)&&!old.transfers.some(t=>t.fromWalletId===w.id||t.toWalletId===w.id))){walletMap.set(w.id,w);tx.objectStore('wallets').put(w);}}
+    for(const record of records){const wallet=walletMap.get(record.walletId);if(!wallet||record.date<wallet.openingDate)throw new Error('Kartu atau tanggal transaksi dalam cadangan tidak cocok. Tidak ada data yang diimpor.');}
+    for(const record of validatedTransfers){const from=walletMap.get(record.fromWalletId),to=walletMap.get(record.toWalletId);if(!from||!to||record.date<from.openingDate||record.date<to.openingDate)throw new Error('Kartu transfer dalam cadangan tidak cocok.');}
+    const ids=new Set(old.transactions.map(t=>t.id));let added=0,skipped=parsed.length-records.length;
+    for(const record of records){if(ids.has(record.id))skipped++;else{tx.objectStore('transactions').add(record);ids.add(record.id);added++;}}
+    const transferIds=new Set(old.transfers.map(t=>t.id));for(const record of validatedTransfers)if(!transferIds.has(record.id)){tx.objectStore('transfers').add(record);transferIds.add(record.id);}
+    const config=tx.objectStore('settings'),req=config.get('finance');req.onsuccess=()=>{const value=req.result?.value;config.put({key:'finance',value:{budgetLimit:value?.budgetLimit??limit,budgets:{...budgets,...value?.budgets}}});};set({added,skipped,latestPeriod});
+  },fail));
 }
