@@ -71,7 +71,7 @@ Browser hanya menyajikan aset lokal. Data pratinjau tersimpan di profil browser 
 
 Tes browser memakai Edge lokal atau Playwright Chromium. Ini belum membuktikan runtime Android/Keystore di perangkat nyata; emulator lokal belum dapat boot karena system image tidak lengkap. Kode Android berhasil dikompilasi menjadi APK.
 
-Hasil verifikasi versi 4.0: 4 tes unit perhitungan dan suite browser offline lulus; build Android `assembleDebug` berhasil. Tes mencakup CRUD tanpa jaringan, data bertahan setelah reload, impor atomik, deduplikasi, pemulihan cadangan ke profil baru, filter, menu edit/hapus, dan kontras teks kartu dashboard pada tema terang/gelap. Tes kartu tambahan mencakup migrasi IndexedDB v1, saldo berjalan, transfer, backup v2, rollback referensi kartu invalid, dan formulir pada 320–430 px.
+Hasil verifikasi versi 4.0: 5 tes unit perhitungan dan suite browser offline lulus; build Android `assembleDebug` berhasil. Tes mencakup CRUD tanpa jaringan, data bertahan setelah reload, impor atomik, deduplikasi, pemulihan cadangan ke profil baru, filter, menu edit/hapus, dan kontras teks kartu dashboard pada tema terang/gelap. Tes kartu tambahan mencakup migrasi IndexedDB v1, saldo berjalan, transfer, backup v2, rollback referensi kartu invalid, dan formulir pada 320–430 px.
 
 ## Privasi dan publikasi repository
 
