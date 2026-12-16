@@ -18,9 +18,9 @@ export function walletBalance(wallet,transactions,transfers,through='9999-12-31'
  return balance;
 }
 export function walletHistory(wallet,transactions,transfers,wallets){
- const rows=transactions.filter(t=>walletId(t)===wallet.id).map(t=>({...t,date:dateKey(t.date),entryType:'transaction',signedAmount:t.type==='income'?t.amount:-t.amount}));
+ const rows=transactions.filter(t=>walletId(t)===wallet.id).map(t=>({...t,date:dateKey(t.date),entryType:t.source==='nfc'?'nfc':'transaction',signedAmount:t.type==='income'?t.amount:-t.amount}));
  for(const t of transfers){const incoming=t.toWalletId===wallet.id;if(!incoming&&t.fromWalletId!==wallet.id)continue;const other=wallets.find(w=>w.id===(incoming?t.fromWalletId:t.toWalletId));rows.push({...t,entryType:'transfer',type:incoming?'income':'expense',signedAmount:incoming?t.amount:-t.amount,description:t.description||`Pindah saldo ${incoming?'dari':'ke'} ${other?.name||'kartu lain'}`,category:'transfer',paymentMethod:'Pindah saldo'});}
- if(wallet.openingBalance)rows.push({id:'opening_'+wallet.id,date:wallet.openingDate,type:wallet.openingBalance>=0?'income':'expense',amount:Math.abs(wallet.openingBalance),signedAmount:wallet.openingBalance,description:'Saldo awal',category:'opening',paymentMethod:'Saldo awal',entryType:'opening',createdAt:''});
+ if(wallet.openingBalance||wallet.nfcKey)rows.push({id:'opening_'+wallet.id,date:wallet.openingDate,type:wallet.openingBalance>=0?'income':'expense',amount:Math.abs(wallet.openingBalance),signedAmount:wallet.openingBalance,description:wallet.nfcKey?'Saldo scan pertama':'Saldo awal',category:'opening',paymentMethod:'Saldo awal',entryType:'opening',createdAt:''});
  rows.sort((a,b)=>a.date.localeCompare(b.date)||(a.entryType==='opening'?-1:b.entryType==='opening'?1:String(a.createdAt||'').localeCompare(String(b.createdAt||''))));
  let running=0;for(const row of rows){running+=row.signedAmount;row.balanceAfter=running;}
  return rows.reverse();

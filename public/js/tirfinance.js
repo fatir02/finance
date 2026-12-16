@@ -284,7 +284,7 @@ function renderDashboard() {
         ? "warning"
         : "safe";
   $("closing-balance").textContent = rp(s.closingBalance);
-  $("opening-balance").textContent = "Saldo awal " + rp(s.openingBalance)+(s.balanceAdjustments?" · Saldo awal kartu "+rp(s.balanceAdjustments):"");
+  $("opening-balance").textContent = "Saldo awal " + rp(s.openingBalance)+(s.balanceAdjustments?" · Penyesuaian saldo "+rp(s.balanceAdjustments):"");
   $("income").textContent = rp(s.income);
   $("expense").textContent = rp(s.expense);
   $("net").textContent = rp(s.net);
@@ -445,7 +445,7 @@ function emptyState(filtered = false) {
 }
 function transactionTable(rows, actions = true) {
   if (!rows.length) return emptyState(actions && transactions.length > 0);
-  return `<div class="table-responsive"><table class="table table-vcenter"><thead><tr><th>Transaksi</th><th>Kategori</th><th>Tanggal</th><th class="text-end">Nominal</th>${actions ? '<th><span class="visually-hidden">Tindakan</span></th>' : ""}</tr></thead><tbody>${rows.map((t) => `<tr data-category="${esc(t.category)}" data-type="${esc(t.type)}"><td><div class="transaction-name"><span class="tx-title">${esc(t.description)}</span><small class="tx-payment">${esc(t.walletName||t.paymentMethod)}${actions ? "" : " · " + dateName(t.date)}</small><span class="mobile-tx-category category-tag">${esc({ food: "Makanan", transport: "Transportasi", shopping: "Belanja", bills: "Tagihan", entertainment: "Hiburan", health: "Kesehatan", education: "Pendidikan", salary: "Gaji" }[t.category] || getCategoryById(t.category).name)}</span><span class="mobile-tx-payment">${esc(t.walletName||t.paymentMethod)}</span></div></td><td><span class="category-tag">${esc(getCategoryById(t.category).name)}</span></td><td class="text-nowrap">${dateName(t.date)}</td><td class="amount text-end ${t.type === "income" ? "amount-income" : "amount-expense"}">${t.type === "income" ? "+" : "−"} ${rp(t.amount)}</td>${actions ? `<td><button class="tx-options" data-options="${esc(t.id)}" aria-haspopup="dialog" aria-label="Pilihan transaksi ${esc(t.description)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button></td>` : ""}</tr>`).join("")}</tbody></table></div>`;
+  return `<div class="table-responsive"><table class="table table-vcenter"><thead><tr><th>Transaksi</th><th>Kategori</th><th>Tanggal</th><th class="text-end">Nominal</th>${actions ? '<th><span class="visually-hidden">Tindakan</span></th>' : ""}</tr></thead><tbody>${rows.map((t) => `<tr data-category="${esc(t.category)}" data-type="${esc(t.type)}"><td><div class="transaction-name"><span class="tx-title">${esc(t.description)}</span><small class="tx-payment">${esc(t.walletName||t.paymentMethod)}${actions ? "" : " · " + dateName(t.date)}</small><span class="mobile-tx-category category-tag">${esc({ food: "Makanan", transport: "Transportasi", shopping: "Belanja", bills: "Tagihan", entertainment: "Hiburan", health: "Kesehatan", education: "Pendidikan", salary: "Gaji" }[t.category] || getCategoryById(t.category).name)}</span><span class="mobile-tx-payment">${esc(t.walletName||t.paymentMethod)}</span></div></td><td><span class="category-tag">${esc(getCategoryById(t.category).name)}</span></td><td class="text-nowrap">${dateName(t.date)}</td><td class="amount text-end ${t.type === "income" ? "amount-income" : "amount-expense"}">${t.type === "income" ? "+" : "−"} ${rp(t.amount)}</td>${actions ? (t.source==='nfc'?'<td><span class="text-secondary">NFC</span></td>':`<td><button class="tx-options" data-options="${esc(t.id)}" aria-haspopup="dialog" aria-label="Pilihan transaksi ${esc(t.description)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button></td>`) : ""}</tr>`).join("")}</tbody></table></div>`;
 }
 // Filter kategori berlaku pada tampilan, jumlah transaksi, dan ekspor sekaligus.
 const filterLabel = document.createElement("label");
@@ -472,10 +472,10 @@ function renderTransactions() {
   const rows = filteredTransactions();
   $("transaction-table").innerHTML = transactionTable(rows);
   const income = rows
-      .filter((t) => t.type === "income")
+      .filter((t) => t.type === "income" && t.source!=="nfc")
       .reduce((s, t) => s + t.amount, 0),
     expense = rows
-      .filter((t) => t.type === "expense")
+      .filter((t) => t.type === "expense" && t.source!=="nfc")
       .reduce((s, t) => s + t.amount, 0);
   $("transaction-count").textContent =
     `${rows.length} dari ${transactions.length} transaksi · Masuk ${rp(income)} · Keluar ${rp(expense)}`;

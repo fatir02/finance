@@ -1,12 +1,13 @@
 let opened;
 export function database(){
  if(!opened)opened=new Promise((resolve,reject)=>{
-  const request=indexedDB.open('tirfinance-local',2);
+  const request=indexedDB.open('tirfinance-local',3);
   request.onupgradeneeded=()=>{
    const db=request.result;
    if(!db.objectStoreNames.contains('transactions'))db.createObjectStore('transactions',{keyPath:'id'});
    if(!db.objectStoreNames.contains('settings'))db.createObjectStore('settings',{keyPath:'key'});
    if(!db.objectStoreNames.contains('wallets')){const store=db.createObjectStore('wallets',{keyPath:'id'});store.put({id:'legacy',name:'Catatan lama',kind:'other',color:'slate',openingBalance:0,openingDate:'1900-01-01',archived:false});store.put({id:'cash',name:'Tunai',kind:'cash',color:'sand',openingBalance:0,openingDate:'1900-01-01',archived:false});}
+   if(!db.objectStoreNames.contains('scans'))db.createObjectStore('scans',{keyPath:'id'});
    if(!db.objectStoreNames.contains('transfers'))db.createObjectStore('transfers',{keyPath:'id'});
   };
   request.onsuccess=()=>{request.result.onversionchange=()=>{request.result.close();opened=null;};resolve(request.result);};

@@ -27,3 +27,5 @@ button.wallet-visual:active{transform:scale(.985);border-radius:30px}button.wall
 @media(prefers-reduced-motion:reduce){.wallet-visual,.native-app .mobile-bottom-nav a{transition:none!important;transform:none!important}}
 @media(prefers-reduced-transparency:reduce){.native-app .topbar,.native-app .mobile-bottom-nav,.wallet-glass-button{background:var(--wallet-sheet);backdrop-filter:none;-webkit-backdrop-filter:none}.wallet-dialog::backdrop{backdrop-filter:none}}
 @supports not (backdrop-filter:blur(1px)){.native-app .topbar,.native-app .mobile-bottom-nav,.wallet-glass-button{background:var(--wallet-sheet)}}
+
+.nfc-scan-button{margin-bottom:22px;width:100%;border-style:dashed!important}.nfc-target{text-align:center;font-size:72px;line-height:1.7;color:#2855a8}#nfc-status{font-weight:600;line-height:1.7;overflow-wrap:anywhere}

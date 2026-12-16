@@ -1,12 +1,12 @@
 # TirFinance — Android offline
 
-Versi saat ini: **4.0.0** · Android 7.0+ · tanpa login atau server.
+Versi saat ini: **4.1.0** · Android 7.0+ · tanpa login atau server.
 
 Aplikasi pencatat uang langsung di HP: **tanpa login, Render, alamat layanan, atau server**. UI lokal Capacitor 8 menggunakan Tabler MIT. Data tersimpan di IndexedDB privat aplikasi; bukan data contoh dan bukan fallback ke memori.
 
 ## Pakai di HP
 
-Pasang APK offline versi 4.0 sebagai pembaruan aplikasi yang sama (`id.tirfinance.app`, versionCode 4), lalu langsung catat transaksi. Dashboard, kategori, anggaran, rekap bulanan dan insight hemat/boros bekerja offline. Navigasi bawah dan baris transaksi ringkas tidak memerlukan geser ke samping.
+Pasang APK offline versi 4.1 sebagai pembaruan aplikasi yang sama (`id.tirfinance.app`, versionCode 5), lalu langsung catat transaksi. Dashboard, kategori, anggaran, rekap bulanan dan insight hemat/boros bekerja offline. Navigasi bawah dan baris transaksi ringkas tidak memerlukan geser ke samping.
 
 ## Fitur
 
@@ -26,15 +26,25 @@ Pasang APK offline versi 4.0 sebagai pembaruan aplikasi yang sama (`id.tirfinanc
 
 History dari situs lama diimpor sekali melalui **Pengaturan → Impor history / pulihkan cadangan**. Pilih file JSON hasil ekspor. Transaksi dicocokkan dengan ID, sehingga impor ulang tidak menggandakan data. Transaksi yang ID-nya sudah ada tidak ditimpa. Semua isi file divalidasi sebelum penulisan, dan impor dijalankan atomik.
 
+## Scan NFC (uji awal)
+
+Di tab **Kartu**, pilih **Scan kartu NFC**, nyalakan NFC HP dan tempelkan satu kartu sampai hasil muncul. Adapter awal tersedia untuk Flazz dengan applet yang didukung, Mandiri e-money, dan KMT FeliCa system 90B7. **Belum diuji dengan kartu fisik / Redmi Note 12**: ini APK uji, bukan jaminan semua varian terbaca. BRIZZI, KMT lama, kartu ATM/debit dan kartu lain belum didukung. Kartu yang gagal tidak diberi saldo nol.
+
+Scan pertama membuat kartu baru beserta saldo awal. Tap berikutnya otomatis mencatat selisih saldo terhadap catatan terkini; tap ulang dengan saldo yang sama tidak menggandakan catatan. Hasilnya **riwayat perubahan saldo saat scan**, bukan rincian transaksi chip, nama merchant, gerbang, waktu perjalanan, atau seluruh histori sebelum scan pertama. NFC hanya bekerja saat tombol scan aktif; selesai memakai kartu, buka aplikasi dan tap lagi.
+
+Selisih NFC menjadi penyesuaian saldo, bukan pemasukan/pengeluaran, sebab selisih tidak membuktikan apakah itu belanja, isi ulang, transfer atau gabungannya. Angka belanja/kategori/hemat-boros tetap berdasarkan transaksi yang diketahui. Scan tidak otomatis mengisi kategori. Untuk perangkat/kartu dengan UID berubah, identitas kartu belum bisa dijamin stabil; hentikan pemakaian otomatis bila satu kartu muncul sebagai beberapa kartu.
+
+Data scan tersimpan lokal dan ikut backup. Tidak ada proses menulis/top-up kartu, mengambil PIN, atau mengakses rekening bank. Detail sumber, lisensi, batas dan pengujian: [docs/NFC.md](docs/NFC.md).
+
 ## Saldo kartu
 
-Saldo dicatat manual: aplikasi tidak terhubung ke bank dan tidak meminta nomor kartu, PIN atau kredensial bank. Tambahkan kartu, isi saldo sebelum transaksi pertama yang akan dicatat, lalu pilih kartu itu pada transaksi. Saldo kartu di daftar mengikuti akhir bulan yang dipilih; riwayat dapat menampilkan semua bulan atau bulan dipilih dan saldo setelah tiap aktivitas. Saldo awal bukan pemasukan; transfer bukan belanja. Dashboard memasukkan saldo awal kartu dalam saldo total.
+Untuk kartu yang ditambahkan manual, saldo dicatat manual; NFC memakai alur scan di atas. Aplikasi tidak terhubung ke bank dan tidak meminta nomor kartu, PIN atau kredensial bank. Tambahkan kartu, isi saldo sebelum transaksi pertama yang akan dicatat, lalu pilih kartu itu pada transaksi. Saldo kartu di daftar mengikuti akhir bulan yang dipilih; riwayat dapat menampilkan semua bulan atau bulan dipilih dan saldo setelah tiap aktivitas. Saldo awal bukan pemasukan; transfer bukan belanja. Dashboard memasukkan saldo awal kartu dalam saldo total.
 
 Pembaruan penyimpanan dari versi 1 berjalan otomatis tanpa menghapus catatan. Transaksi lama yang belum memiliki sumber dana masuk “Catatan lama”; edit transaksi untuk mengaitkannya ke kartu yang benar. Mengisi saldo saat ini lalu tetap menyertakan transaksi lama yang sudah tercermin pada saldo itu akan menghitungnya dua kali: gunakan tanggal/saldo sebelum transaksi pertama.
 
 ## Cadangkan sebelum ganti HP
 
-Di Pengaturan, pilih **Cadangkan semua data**, lalu simpan file JSON di tempat pribadi. Cadangan versi 2 mencakup seluruh bulan, anggaran, kartu, saldo awal, dan transfer. Cadangan versi 1 tetap bisa diimpor. Di HP baru, pasang aplikasi dan impor file itu. File berisi informasi keuangan, jadi jangan dimasukkan ke repository publik.
+Di Pengaturan, pilih **Cadangkan semua data**, lalu simpan file JSON di tempat pribadi. Cadangan versi 3 mencakup seluruh bulan, anggaran, kartu, saldo awal, transfer, dan hasil scan NFC. Cadangan versi 1 dan 2 tetap bisa diimpor. Di HP baru, pasang aplikasi dan impor file itu. File berisi informasi keuangan, jadi jangan dimasukkan ke repository publik.
 
 Data tidak tersinkron otomatis antar-HP. Menghapus data aplikasi atau uninstall akan menghapus catatan lokal; ekspor cadangan terlebih dahulu. Pembaruan APK dengan appId/signing key yang sama mempertahankan data aplikasi.
 
@@ -71,7 +81,7 @@ Browser hanya menyajikan aset lokal. Data pratinjau tersimpan di profil browser 
 
 Tes browser memakai Edge lokal atau Playwright Chromium. Ini belum membuktikan runtime Android/Keystore di perangkat nyata; emulator lokal belum dapat boot karena system image tidak lengkap. Kode Android berhasil dikompilasi menjadi APK.
 
-Hasil verifikasi versi 4.0: 5 tes unit perhitungan dan suite browser offline lulus; build Android `assembleDebug` berhasil. Tes mencakup CRUD tanpa jaringan, data bertahan setelah reload, impor atomik, deduplikasi, pemulihan cadangan ke profil baru, filter, menu edit/hapus, dan kontras teks kartu dashboard pada tema terang/gelap. Tes kartu tambahan mencakup migrasi IndexedDB v1, saldo berjalan, transfer, backup v2, rollback referensi kartu invalid, dan formulir pada 320–430 px.
+Hasil verifikasi versi 4.1: 5 tes unit perhitungan dan suite browser offline lulus; build Android `assembleDebug` berhasil. Tes mencakup CRUD tanpa jaringan, data bertahan setelah reload, impor atomik, deduplikasi, pemulihan cadangan ke profil baru, filter, menu edit/hapus, dan kontras teks kartu dashboard pada tema terang/gelap. Tes kartu tambahan mencakup migrasi IndexedDB v1, saldo berjalan, transfer, backup v2, rollback referensi kartu invalid, dan formulir pada 320–430 px.
 
 ## Privasi dan publikasi repository
 

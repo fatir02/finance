@@ -9,6 +9,7 @@ const {
   compareExpenses,
   validateTransaction,
 } = reports;
+import {validateScan} from './nfc-store.js';
 import {run,collect} from './db.js';
 import {walletRequest,ledger} from './wallet-store.js';
 import {openingEntries,walletId,validateWallet} from './wallet-ledger.js';
@@ -114,7 +115,7 @@ export async function localRequest(raw, options = {}) {
         ? json({ success: true })
         : json({ error: "Transaksi tidak ditemukan." }, 404);
     }
-    const rows = await all();
+    const rows = (await ledger()).transactions;
     if (path === "/api/transactions"){
       const walletMap=new Map((await ledger()).wallets.map(w=>[w.id,w.name]));
       return json(
@@ -167,15 +168,16 @@ export async function localRequest(raw, options = {}) {
   }
 }
 export async function backup() {
-  return run(["transactions", "settings","wallets","transfers"], "readonly", (tx, set) => {
+  return run(["transactions", "settings","wallets","transfers","scans"], "readonly", (tx, set) => {
     const result = {
       format: "tirfinance-backup",
-      version: 2,
+      version: 3,
       createdAt: new Date().toISOString(),
       transactions: [],
-      wallets:[],transfers:[],
+      wallets:[],transfers:[],scans:[],
       settings: { budgets: {}, budgetLimit: 0 },
     };
+    const scanRequest=tx.objectStore('scans').getAll();scanRequest.onsuccess=()=>{result.scans=scanRequest.result;set(result);};
     const walletRequest=tx.objectStore('wallets').getAll(),transfersRequest=tx.objectStore('transfers').getAll();walletRequest.onsuccess=()=>{result.wallets=walletRequest.result;set(result);};transfersRequest.onsuccess=()=>{result.transfers=transfersRequest.result;set(result);};
     const rows = tx.objectStore("transactions").getAll(),
       config = tx.objectStore("settings").get("finance");
@@ -190,7 +192,7 @@ export async function backup() {
   });
 }
 export async function importBackup(payload) {
-  if(payload?.format==='tirfinance-backup'&&![1,2].includes(payload.version))throw new Error('Versi cadangan belum didukung.');
+  if(payload?.format==='tirfinance-backup'&&![1,2,3].includes(payload.version))throw new Error('Versi cadangan belum didukung.');
   const input = Array.isArray(payload) ? payload : payload?.transactions;
   if (!Array.isArray(input) || input.length > 100000)
     throw new Error("File bukan cadangan transaksi yang didukung.");
@@ -240,16 +242,20 @@ export async function importBackup(payload) {
     throw new Error("Anggaran dalam cadangan tidak valid.");
   const importedWallets=payload?.wallets||[];const importedTransfers=payload?.transfers||[];
   if(!Array.isArray(importedWallets)||importedWallets.length>500||!Array.isArray(importedTransfers)||importedTransfers.length>100000)throw new Error('Daftar kartu atau transfer tidak valid.');
-  const validatedWallets=importedWallets.map(w=>{if(typeof w.id!=='string'||!w.id||w.id.length>120)throw new Error('ID kartu tidak valid.');return {...validateWallet(w),id:w.id,archived:!!w.archived};});
+  const validatedWallets=importedWallets.map(w=>{if(typeof w.id!=='string'||!w.id||w.id.length>120)throw new Error('ID kartu tidak valid.');let nfc={};if(w.nfcKey){validateScan({key:w.nfcKey,issuer:w.nfcIssuer,balance:w.nfcLastBalance});if(typeof w.nfcLastScanAt!=='string'||!Number.isFinite(Date.parse(w.nfcLastScanAt)))throw new Error('Waktu scan kartu tidak valid.');nfc={nfcKey:w.nfcKey,nfcIssuer:w.nfcIssuer,nfcLastBalance:w.nfcLastBalance,nfcLastScanAt:w.nfcLastScanAt};}return {...validateWallet(w),...nfc,id:w.id,archived:!!w.archived};});
   const validatedTransfers=importedTransfers.map(t=>{const valid=validateTransaction({date:t.date,type:'expense',category:'other',amount:t.amount,description:t.description||'Pindah saldo',paymentMethod:'Transfer Bank'});if(typeof t.id!=='string'||!t.id||t.id.length>120||typeof t.fromWalletId!=='string'||typeof t.toWalletId!=='string'||t.fromWalletId===t.toWalletId)throw new Error('Transfer dalam cadangan tidak valid.');return {id:t.id,fromWalletId:t.fromWalletId,toWalletId:t.toWalletId,amount:valid.amount,date:valid.date,description:valid.description,createdAt:typeof t.createdAt==='string'?t.createdAt:''};});
-  return run(['transactions','settings','wallets','transfers'],'readwrite',(tx,set,fail)=>collect(tx,['transactions','wallets','transfers'],old=>{
+  const incomingScans=payload?.scans||[];if(!Array.isArray(incomingScans)||incomingScans.length>100000)throw new Error('Daftar scan tidak valid.');
+  const validatedScans=incomingScans.map(s=>{const valid=validateScan(s);validateTransaction({date:s.date,type:'income',category:'other',amount:1,description:'Validasi tanggal scan',paymentMethod:'E-Wallet'});if(typeof s.id!=='string'||!s.id||s.id.length>120||typeof s.walletId!=='string'||typeof s.date!=='string'||dateKey(s.date)!==s.date||!validPeriod(s.date.slice(0,7))||!Number.isSafeInteger(s.adjustment)||Math.abs(s.adjustment)>1e12||typeof s.createdAt!=='string'||!Number.isFinite(Date.parse(s.createdAt)))throw new Error('Riwayat scan tidak valid.');return {...valid,id:s.id,walletId:s.walletId,date:s.date,adjustment:s.adjustment,createdAt:s.createdAt};});
+  return run(['transactions','settings','wallets','transfers','scans'],'readwrite',(tx,set,fail)=>collect(tx,['transactions','wallets','transfers','scans'],old=>{
     const walletMap=new Map(old.wallets.map(w=>[w.id,w]));
     for(const w of validatedWallets){const existing=walletMap.get(w.id);if(!existing||(!existing.updatedAt&&!existing.createdAt&&!existing.openingBalance&&!old.transactions.some(t=>walletId(t)===w.id)&&!old.transfers.some(t=>t.fromWalletId===w.id||t.toWalletId===w.id))){walletMap.set(w.id,w);tx.objectStore('wallets').put(w);}}
     for(const record of records){const wallet=walletMap.get(record.walletId);if(!wallet||record.date<wallet.openingDate)throw new Error('Kartu atau tanggal transaksi dalam cadangan tidak cocok. Tidak ada data yang diimpor.');}
     for(const record of validatedTransfers){const from=walletMap.get(record.fromWalletId),to=walletMap.get(record.toWalletId);if(!from||!to||record.date<from.openingDate||record.date<to.openingDate)throw new Error('Kartu transfer dalam cadangan tidak cocok.');}
+    const keys=new Set();for(const w of walletMap.values())if(w.nfcKey){if(keys.has(w.nfcKey))throw new Error('Identitas kartu NFC duplikat.');keys.add(w.nfcKey);}
+    let addedScans=0;const scanIds=new Set(old.scans.map(s=>s.id));for(const s of validatedScans){const w=walletMap.get(s.walletId);if(!w||w.nfcKey!==s.key||w.nfcIssuer!==s.issuer||s.date<w.openingDate)throw new Error('Referensi riwayat NFC tidak cocok.');if(!scanIds.has(s.id)){tx.objectStore('scans').add(s);scanIds.add(s.id);addedScans++;}}
     const ids=new Set(old.transactions.map(t=>t.id));let added=0,skipped=parsed.length-records.length;
     for(const record of records){if(ids.has(record.id))skipped++;else{tx.objectStore('transactions').add(record);ids.add(record.id);added++;}}
     const transferIds=new Set(old.transfers.map(t=>t.id));for(const record of validatedTransfers)if(!transferIds.has(record.id)){tx.objectStore('transfers').add(record);transferIds.add(record.id);}
-    const config=tx.objectStore('settings'),req=config.get('finance');req.onsuccess=()=>{const value=req.result?.value;config.put({key:'finance',value:{budgetLimit:value?.budgetLimit??limit,budgets:{...budgets,...value?.budgets}}});};set({added,skipped,latestPeriod});
+    const config=tx.objectStore('settings'),req=config.get('finance');req.onsuccess=()=>{const value=req.result?.value;config.put({key:'finance',value:{budgetLimit:value?.budgetLimit??limit,budgets:{...budgets,...value?.budgets}}});};set({added,skipped,latestPeriod,addedScans});
   },fail));
 }

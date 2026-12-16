@@ -32,7 +32,7 @@ async function run(){
  await call('/transactions',{date,type:'expense',amount:25000,category:'food',description:'Makan siang',paymentMethod:'Transfer Bank',walletId:bank.id});
  await call('/transfers',{date,amount:200000,fromWalletId:bank.id,toWalletId:go.id,description:'Isi saldo GoPay'});
  await call('/wallets/cash',{name:'Tunai',kind:'cash',color:'sand',openingBalance:75000,openingDate:date},'PUT');
- const backup=await page.evaluate(()=>window.walletTest.backup());assert.equal(backup.version,2);assert.equal(backup.transfers.length,1);
+ const backup=await page.evaluate(()=>window.walletTest.backup());assert.equal(backup.version,3);assert.equal(backup.transfers.length,1);
  const snapshot=JSON.stringify(backup);
  const invalid=await page.evaluate(async data=>{try{await window.walletTest.importBackup({...data,transactions:[...data.transactions,{id:'broken',date:data.wallets[0].openingDate,type:'income',amount:1,description:'Invalid reference',category:'other',paymentMethod:'Cash',walletId:'missing'}]});return false;}catch{return true;}},backup);assert.equal(invalid,true);
  assert.equal(JSON.stringify(await page.evaluate(()=>window.walletTest.backup())).replace(/"createdAt":"[^"]+"/,''),snapshot.replace(/"createdAt":"[^"]+"/,''));

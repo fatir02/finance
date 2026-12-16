@@ -3,10 +3,12 @@ import { App } from "@capacitor/app";
 import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import { localRequest, backup, importBackup } from "./local-store.js";
+import {installNfcUI} from './nfc-ui.js';
 import {installWalletUI} from './wallet-ui.js';
 const native = Capacitor.isNativePlatform();
 document.body.classList.add("native-app", "offline-app");
 installWalletUI();
+installNfcUI();
 async function saveFile(filename, content) {
   if (native) {
     const result = await Filesystem.writeFile({
@@ -46,7 +48,7 @@ const account = document.querySelector(
   "#view-settings .settings-card:last-child",
 );
 account.innerHTML =
-  '<h2>Data tersimpan di HP ini</h2><p class="text-secondary">Langsung pakai tanpa akun atau internet. Untuk pindah HP, simpan cadangan lalu pulihkan di HP baru.</p><dl hidden><dd id="settings-name"></dd><dd id="settings-email"></dd></dl><div class="backup-actions"><button id="backup-data" class="btn btn-primary">Cadangkan semua data</button><button id="restore-data" class="btn btn-outline-secondary">Impor history / pulihkan cadangan</button></div><input id="backup-file" type="file" accept="application/json,.json" hidden><p id="backup-status" class="backup-status" role="status"></p><p class="text-secondary">Simpan file cadangan di tempat pribadi. Cadangan memuat history dan anggaranmu. Data yang sudah ada tidak akan ditimpa; transaksi yang sama tidak digandakan.</p><h3>Rekap otomatis</h3><p class="text-secondary">Bulan baru langsung punya rekapnya sendiri. Ringkasan lebih hemat/boros muncul dari perbandingan dua bulan penuh.</p>';
+  '<h2>Data tersimpan di HP ini</h2><p class="text-secondary">Langsung pakai tanpa akun atau internet. Untuk pindah HP, simpan cadangan lalu pulihkan di HP baru.</p><dl hidden><dd id="settings-name"></dd><dd id="settings-email"></dd></dl><div class="backup-actions"><button id="backup-data" class="btn btn-primary">Cadangkan semua data</button><button id="restore-data" class="btn btn-outline-secondary">Impor history / pulihkan cadangan</button></div><input id="backup-file" type="file" accept="application/json,.json" hidden><p id="backup-status" class="backup-status" role="status"></p><p class="text-secondary">Simpan file cadangan di tempat pribadi. Cadangan memuat semua history, anggaran, kartu, saldo awal, transfer, dan hasil scan NFC. Data yang sudah ada tidak akan ditimpa; transaksi yang sama tidak digandakan.</p><h3>Rekap otomatis</h3><p class="text-secondary">Bulan baru langsung punya rekapnya sendiri. Ringkasan lebih hemat/boros muncul dari perbandingan dua bulan penuh.</p>';
 const status = document.getElementById("backup-status");
 document
   .getElementById("backup-data")
@@ -86,7 +88,7 @@ document
       const result = await importBackup(payload);
       if (result.latestPeriod)
         document.getElementById("period").value = result.latestPeriod;
-      status.textContent = `${result.added} transaksi ditambahkan; ${result.skipped} transaksi yang sudah ada dilewati.`;
+      status.textContent = `${result.added} transaksi ditambahkan; ${result.skipped} transaksi yang sudah ada dilewati.${result.addedScans?` ${result.addedScans} hasil scan NFC dipulihkan.`:""}`;
       window.dispatchEvent(new Event("tirfinance:refresh"));
     } catch (error) {
       status.textContent =
