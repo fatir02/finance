@@ -1,12 +1,12 @@
 # TirFinance — Android offline
 
-Versi saat ini: **4.1.0** · Android 7.0+ · tanpa login atau server.
+Versi saat ini: **4.1.1** · Android 7.0+ · tanpa login atau server.
 
 Aplikasi pencatat uang langsung di HP: **tanpa login, Render, alamat layanan, atau server**. UI lokal Capacitor 8 menggunakan Tabler MIT. Data tersimpan di IndexedDB privat aplikasi; bukan data contoh dan bukan fallback ke memori.
 
 ## Pakai di HP
 
-Pasang APK offline versi 4.1 sebagai pembaruan aplikasi yang sama (`id.tirfinance.app`, versionCode 5), lalu langsung catat transaksi. Dashboard, kategori, anggaran, rekap bulanan dan insight hemat/boros bekerja offline. Navigasi bawah dan baris transaksi ringkas tidak memerlukan geser ke samping.
+Pasang APK offline versi 4.1 sebagai pembaruan aplikasi yang sama (`id.tirfinance.app`, versionCode 6), lalu langsung catat transaksi. Dashboard, kategori, anggaran, rekap bulanan dan insight hemat/boros bekerja offline. Navigasi bawah dan baris transaksi ringkas tidak memerlukan geser ke samping.
 
 ## Fitur
 
@@ -92,3 +92,11 @@ Repository ini berisi kode, aset UI berlisensi, serta contoh konfigurasi kosong.
 ## Kode layanan lama
 
 `server.js`, `lib/http.cjs`, `lib/auth.cjs`, `mobile/entry.js` dan tes legacy dipertahankan sebagai referensi pekerjaan sebelumnya; **bukan jalur APK offline**. Entrypoint APK sekarang `mobile/offline-entry.js` dan penyimpanan `mobile/local-store.js`; perhitungan bersama ada di `lib/reports.cjs`. Tidak ada deployment Render atau perubahan MongoDB production yang dilakukan. Snapshot history asli diberikan terpisah kepada pemilik, tidak dibundel ke APK atau source publik.
+
+## Pemulihan otomatis pada APK pribadi
+
+Build umum tetap tanpa history pengguna. Build khusus pemilik dapat memakai `node scripts/build-mobile.cjs --history <file-json-pribadi>`, lalu `npx cap sync android` dan Gradle assembleDebug tanpa menjalankan ulang build umum. **APK/bundle hasil perintah ini berisi data keuangan pribadi dan tidak boleh dipublikasikan.** Source Git hanya berisi mekanisme impor, bukan payload.
+
+Saat pertama dibuka, build pribadi menyimpan snapshot ledger sebelumnya di settings lokal, mengimpor berdasarkan ID tanpa menimpa catatan yang sudah diedit, menandai migrasi selesai, lalu membuka tab Transaksi pada bulan terbaru dari history. Membuka aplikasi lagi tidak mengimpor ulang catatan yang sengaja dihapus. Ekspor cadangan di Pengaturan untuk mendapatkan gabungan data lama dan catatan HP terbaru.
+
+4.1.1 memperbaiki jalur membawa history, bukan dukungan NFC. BRIZZI termasuk edisi Asian Games2018 belum didukung; memakai BRIZZI untuk KRL tidak mengubahnya menjadi kartu KMT. Jangan menyatakan fitur NFC bekerja untuk varian ini tanpa decoder dan uji fisik.

@@ -125,7 +125,7 @@ function showApplication(data) {
   $("auth-screen").hidden = true;
   $("application").hidden = false;
   $("boot").hidden = true;
-  $("period").value = today().slice(0, 7);
+  $("period").value = window.TirFinanceNative?.initialPeriod || today().slice(0, 7);
   $("report-year").value = today().slice(0, 4);
   $("auth-password").value = "";
   route();

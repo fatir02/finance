@@ -5,6 +5,7 @@ import { Share } from "@capacitor/share";
 import { localRequest, backup, importBackup } from "./local-store.js";
 import {installNfcUI} from './nfc-ui.js';
 import {installWalletUI} from './wallet-ui.js';
+import {restoreInitialHistory} from './initial-history.js';
 const native = Capacitor.isNativePlatform();
 document.body.classList.add("native-app", "offline-app");
 installWalletUI();
@@ -139,4 +140,14 @@ if (native) {
     if (state.isActive) window.dispatchEvent(new Event("tirfinance:refresh"));
   });
 }
+let restored;
+try {
+  restored=await restoreInitialHistory(typeof __TIRFINANCE_INITIAL_HISTORY__==='undefined'?null:__TIRFINANCE_INITIAL_HISTORY__);
+  if(restored?.latestPeriod){window.TirFinanceNative.initialPeriod=restored.latestPeriod;location.hash='transactions';}
+  if(restored)status.textContent=`History lama dipulihkan: ${restored.added} transaksi ditambahkan, ${restored.skipped} yang sudah ada dilewati. Lihat tab Transaksi dan pilih bulan history.`;
+} catch {
+  status.textContent='History lama belum berhasil dipulihkan. Catatan sebelumnya tetap tersimpan. Tutup lalu buka kembali untuk mencoba ulang, atau impor file cadangan.';
+}
 await import("../public/js/tirfinance.js");
+
+if(restored){const note=document.createElement("p");note.className="quiet-note";note.setAttribute("role","status");note.textContent=`History lama: ${restored.added} transaksi ditambahkan, ${restored.skipped} catatan yang sudah ada dipertahankan. Semua bulan tersimpan; pilih bulan untuk melihat rinciannya.`;document.getElementById("view-transactions").prepend(note);}

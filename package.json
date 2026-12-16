@@ -1,6 +1,6 @@
 {
   "name": "tirfinance",
-  "version": "4.1.0",
+  "version": "4.1.1",
   "description": "TirFinance Android offline tanpa login dan server",
   "main": "server.js",
   "scripts": {
@@ -13,7 +13,7 @@
     "sync:android": "npm run build:mobile && cap sync android",
     "build:apk": "npm run sync:android && cd android && gradlew.bat assembleDebug",
     "test:mobile": "npm run test:offline",
-    "test:offline": "npm run build:mobile && node tests/offline.cjs && node tests/wallets.cjs && node tests/nfc.cjs",
+    "test:offline": "npm run build:mobile && node tests/offline.cjs && node tests/wallets.cjs && node tests/nfc.cjs && node tests/initial-history.cjs",
     "test:legacy-api": "node --test tests/api.test.cjs",
     "test:legacy-ui": "node tests/ui.cjs"
   },

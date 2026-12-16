@@ -34,6 +34,7 @@ async function run() {
   }
   async function route(name) {
     await page.locator(`[data-mobile-nav=${name}]`).click();
+    await page.locator(`#view-${name}`).waitFor({state:"visible"});
     await ready();
   }
   async function noSideways(label) {
